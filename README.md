@@ -14,7 +14,7 @@ The interface uses the **Emerald Obsidian** design system (Deep Obsidian `#080D0
 ## Try SMOKE
 
 - **Landing page** — screenshots captured from the real portable desktop build, feature overview and download links at <https://smoke-assistant.vercel.app/>.
-- **Interactive web demo** — a browser-only version of the interface at <https://smoke-assistant.vercel.app/demo/>. Tasks, notes, chat, focus timer and built-in assistant skills are ported to JavaScript; data stays in your browser's `localStorage` (backed by a `QWebChannel` shim instead of Python) and telemetry is simulated. It needs a screen about 1000 px wide or more.
+- **Interactive web demo** — a browser-only version of the interface at <https://smoke-assistant.vercel.app/demo/>. Tasks, notes, chat, focus timer, Focus Lock and built-in assistant skills are ported to JavaScript; data stays in your browser's `localStorage` (backed by a `QWebChannel` shim instead of Python) and telemetry is simulated. It needs a screen about 1000 px wide or more.
 - **Windows portable build** — download `SMOKE-v0.2.0-Windows-Portable.zip` from the [latest release](https://github.com/asirchryssoprase20-source/SMOKE/releases/latest), unzip it and run `SMOKE.exe`. It bundles Python and the app source, and needs no installer.
 
 The site source lives in [`site/`](site/). To preview it locally, serve that folder with any static server, for example:
@@ -38,6 +38,9 @@ The web demo is a lightweight preview; the portable desktop build is the real lo
   - math: "calculate (48 * 12) / 3"
   - time/date: "what time is it", "what's the date"
   - greeting / help: "hey", "help"
+- **Focus Lock** — starting or resuming a focus session turns Focus Lock on. The sidebar, header and Focus Timer view show a clear lock state, and navigation is restricted to Overview, Tasks, Notes, Assistant and Focus Timer. The countdown is the same single timer and keeps running accurately while you move between those views. Pausing keeps the lock, Reset restarts the block without releasing it, and changing the session length is disabled until the session ends or is unlocked. Finishing the countdown releases the lock automatically. This is an in-app restriction only: it does not use OS kiosk mode, block keyboard shortcuts, touch Task Manager, trap other applications or monitor anything outside SMOKE.
+- **Recovery calculator (Mathematical Escape)** — while Focus Lock is active, an Escape / calculator control opens a discreet recovery pad inside SMOKE. It asks `500 - 357 = ?`; enter `143` to unlock. Wrong or empty answers keep the lock active and can be retried. Closing the pad with Esc, × or the backdrop leaves the lock active. This README is the recovery reference; the answer is never shown in the calculator prompt.
+- **Obsidian Heart Protocol** — the correct answer plays a short full-window animation (about 7 seconds): dark obsidian backdrop, pulsing emerald heart, drifting green particles, expanding energy rings and the words `SMOKE`, `143`, `FOCUS LOCK RELEASED` and `OBSIDIAN HEART PROTOCOL`. The countdown freezes at the moment of unlock, the lock is released, the app returns to the Dashboard and the paused session is preserved so it can be resumed later. The animation honours reduced-motion settings and cleans up its timers and particle canvas when it ends.
 - **Optional local model** — if a local model server is detected on `127.0.0.1:11434`, open-ended questions are sent to it with your open tasks and notes as context. Without one, SMOKE simply uses its built-in skills.
 - **Chat history** — saved in SQLite and restored on launch; "Refresh" reloads the chat history and scrolls to the latest message, and "Clear chat" empties it.
 - **Text mode** — the same tasks, notes, telemetry and assistant commands in the terminal (`python -m smoke --text`).
@@ -144,7 +147,7 @@ Files:
 - `smoke/web/index.html` — layout, icon sprite, views
 - `smoke/web/input.css` — Tailwind v4 source, Emerald Obsidian theme tokens, custom glass/orb components
 - `smoke/web/app.css` — built stylesheet loaded by the app (generated)
-- `smoke/web/app.js` — state, rendering, bridge calls, focus timer, telemetry updates
+- `smoke/web/app.js` — state, rendering, bridge calls, focus timer, Focus Lock and recovery flow, Obsidian Heart animation, telemetry updates
 - `smoke/web/icon.svg` — app icon / brand mark (orbital emerald orb with S monogram)
 - `smoke/web/icon.ico` — multi-size Windows icon exported from the same brand mark (used for the window/taskbar icon and desktop shortcut)
 
@@ -188,4 +191,5 @@ SMOKE/
 ## Verification notes
 
 - `smoke/core/assistant.py` and the store work headlessly; text mode is a quick way to check them.
-- The desktop UI is tested end-to-end with Qt WebEngine via the Chrome DevTools Protocol: adding/completing/deleting tasks, notes with auto-titles, assistant replies, chat persistence across reload, focus timer start/pause/reset, telemetry pushes and view fit at the default 1320×860 window.
+- The desktop UI is tested end-to-end with Qt WebEngine via the Chrome DevTools Protocol: adding/completing/deleting tasks, notes with auto-titles, assistant replies, chat persistence across reload, focus timer start/pause/reset, Focus Lock activation and section restriction, timer accuracy across permitted views, wrong-answer rejection, `143` recovery and Obsidian Heart playback, lock release with restored navigation, telemetry pushes and view fit at common window sizes.
+- Focus Lock and the Obsidian Heart animation live entirely in the web UI (`smoke/web/`); the Python bridge, database and telemetry code are unchanged. The portable `SMOKE.exe` on the Releases page is the earlier build until it is rebuilt from this source.

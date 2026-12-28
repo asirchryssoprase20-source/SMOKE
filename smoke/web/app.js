@@ -6,9 +6,21 @@
     tasks: { title: "Tasks", subtitle: "Capture, finish and clear what matters." },
     assistant: { title: "Assistant", subtitle: "Tasks, notes, system status, math — all on this machine." },
     notes: { title: "Notes", subtitle: "Small thoughts, safely kept on this machine." },
+    focus: { title: "Focus Timer", subtitle: "Focus Lock, one session at a time." },
   };
 
   const FOCUS_CIRCUMFERENCE = 2 * Math.PI * 72;
+
+  // Focus Lock only ever limits in-app navigation to this allowlist.
+  // It never touches the OS, keyboard shortcuts, Task Manager or other apps.
+  const FOCUS_LOCK_ALLOWED_VIEWS = Object.freeze(["overview", "tasks", "notes", "assistant", "focus"]);
+
+  // Mathematical Escape: the recovery challenge shown in the discreet calculator.
+  const ESCAPE_CHALLENGE = Object.freeze({ expression: "500 - 357 = ?", answer: 143 });
+
+  // Obsidian Heart Protocol timeline (ms). Kept short so it is a moment, not a trap.
+  const OBSIDIAN_HEART_DURATION = 7200;
+  const OBSIDIAN_HEART_FADE = 850;
 
   const state = {
     bridge: null,
@@ -25,6 +37,7 @@
     assistantRefreshing: false,
     requestSeq: 0,
     focus: { minutes: 25, remaining: 25 * 60, running: false, endsAt: 0, timerId: null },
+    focusLock: { active: false, unlocking: false },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -93,11 +106,14 @@
   function toast(message, type = "ok") {
     const container = $("toast-container");
     if (!container) return;
+    // Avoid stacking identical notices (e.g. repeatedly probing a locked section).
+    if ([...container.children].some((child) => child.dataset.message === message)) return;
     while (container.children.length >= 3) {
       container.firstElementChild.remove();
     }
     const el = document.createElement("div");
     el.className = "toast" + (type === "error" ? " is-error" : "");
+    el.dataset.message = message;
     el.innerHTML = `<span class="toast-dot"></span><span>${esc(message)}</span>`;
     container.appendChild(el);
     window.setTimeout(() => {
@@ -139,6 +155,12 @@
 
   // -------------------------------------------------------------- navigation
   function setView(view, options = {}) {
+    if (state.focusLock.active && (!VIEW_META[view] || !FOCUS_LOCK_ALLOWED_VIEWS.includes(view))) {
+      const label = VIEW_META[view] ? VIEW_META[view].title : "That section";
+      toast(`Focus Lock is active — ${label} is unavailable until you unlock.`, "error");
+      pulseLockIndicators();
+      return false;
+    }
     if (!VIEW_META[view]) view = "overview";
     state.view = view;
     document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -158,6 +180,7 @@
     } else if (view === "notes" && options.focusInput) {
       window.setTimeout(() => $("note-title-input").focus(), 80);
     }
+    return true;
   }
 
   // ------------------------------------------------------------------- tasks
@@ -769,43 +792,158 @@
   }
 
   // -------------------------------------------------------------- focus timer
-  function updateFocusUI() {
-    const focus = state.focus;
-    const total = focus.minutes * 60;
-    const remaining = Math.max(0, Math.ceil(focus.remaining));
+  function formatFocusClock(secondsValue) {
+    const remaining = Math.max(0, Math.ceil(secondsValue));
     const minutes = Math.floor(remaining / 60);
     const seconds = remaining % 60;
-    $("focus-time").textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
 
+  function focusStateLabel(focus) {
+    if (focus.running) return "Focusing";
+    if (focus.remaining <= 0.05) return "Complete";
+    if (focus.remaining < focus.minutes * 60) return "Paused";
+    return "Ready";
+  }
+
+  function focusToggleLabel(focus) {
+    if (focus.running) return "Pause";
+    if (focus.remaining <= 0.05) return "Start again";
+    if (focus.remaining < focus.minutes * 60) return "Resume";
+    return "Start focus";
+  }
+
+  function updateFocusUI() {
+    const focus = state.focus;
+    const locked = state.focusLock.active;
+    const unlocking = state.focusLock.unlocking;
+    const total = focus.minutes * 60;
+    const clock = formatFocusClock(focus.remaining);
     const ratio = total > 0 ? Math.max(0, Math.min(1, focus.remaining / total)) : 0;
+    const dashOffset = String(FOCUS_CIRCUMFERENCE * (1 - ratio));
+    const ringOpacity = focus.remaining <= 0.05 ? "0.35" : "1";
+    const label = focusStateLabel(focus);
+    const toggleHtml = `${icon(focus.running ? "pause" : "play", "size-4")}<span>${focusToggleLabel(focus)}</span>`;
+    const toggleState = `${focus.running ? "pause" : "play"}|${focusToggleLabel(focus)}`;
+
+    // Overview card
+    const timeEl = $("focus-time");
+    if (timeEl) timeEl.textContent = clock;
     const ring = $("focus-ring");
-    ring.style.strokeDashoffset = String(FOCUS_CIRCUMFERENCE * (1 - ratio));
-    ring.style.opacity = focus.remaining <= 0.05 ? "0.35" : "1";
+    if (ring) {
+      ring.style.strokeDashoffset = dashOffset;
+      ring.style.opacity = ringOpacity;
+    }
+    const stateEl = $("focus-state");
+    if (stateEl) stateEl.textContent = label;
 
-    let label = "Ready";
-    if (focus.running) label = "Focusing";
-    else if (focus.remaining <= 0.05) label = "Complete";
-    else if (focus.remaining < total) label = "Paused";
-    $("focus-state").textContent = label;
+    // Dedicated Focus Timer section (same session, same ticker — not a second timer)
+    const viewTime = $("focus-view-time");
+    if (viewTime) viewTime.textContent = clock;
+    const viewRing = $("focus-view-ring");
+    if (viewRing) {
+      viewRing.style.strokeDashoffset = dashOffset;
+      viewRing.style.opacity = ringOpacity;
+    }
+    const viewState = $("focus-view-state");
+    if (viewState) viewState.textContent = label;
 
-    $("focus-subtitle").textContent = focus.running
-      ? "Stay with it — notifications can wait."
+    const subtitle = focus.running
+      ? "Focus Lock is on — stay with it."
       : focus.remaining <= 0.05
         ? "Session complete. Take a breath."
-        : "Deep work, one block at a time.";
+        : locked
+          ? "Paused — Focus Lock stays active until you finish or unlock."
+          : "Deep work, one block at a time.";
+    const subtitleEl = $("focus-subtitle");
+    if (subtitleEl) subtitleEl.textContent = subtitle;
+    const viewSubtitle = $("focus-view-subtitle");
+    if (viewSubtitle) viewSubtitle.textContent = subtitle;
 
-    const toggle = $("focus-toggle");
-    const buttonLabel = focus.running
-      ? "Pause"
-      : focus.remaining <= 0.05
-        ? "Start again"
-        : focus.remaining < total
-          ? "Resume"
-          : "Start focus";
-    toggle.innerHTML = `${icon(focus.running ? "pause" : "play", "size-4")}<span>${buttonLabel}</span>`;
+    // Only rewrite the buttons when the label actually changes (a running
+    // session used to recreate both SVGs four times a second for nothing).
+    ["focus-toggle", "focus-view-toggle"].forEach((id) => {
+      const btn = $(id);
+      if (!btn || btn.dataset.toggleState === toggleState) return;
+      btn.dataset.toggleState = toggleState;
+      btn.innerHTML = toggleHtml;
+    });
+
+    // Focus Lock indicators
+    document.body.classList.toggle("is-focus-locked", locked);
+    const sidebarCard = $("sidebar-focus-lock");
+    if (sidebarCard) sidebarCard.hidden = !locked;
+    const focusNavLock = $("nav-focus-indicator");
+    if (focusNavLock) focusNavLock.hidden = !locked;
+    const sidebarTime = $("sidebar-focus-time");
+    if (sidebarTime) {
+      sidebarTime.textContent = focus.running ? `${clock} remaining` : locked ? `Paused · ${clock}` : clock;
+    }
+    const headerChip = $("header-focus-lock");
+    if (headerChip) headerChip.hidden = !locked;
+    const headerTime = $("header-focus-time");
+    if (headerTime) headerTime.textContent = clock;
+    const viewLock = $("focus-view-lock");
+    if (viewLock) viewLock.hidden = !locked;
+
+    const lockBadge = $("focus-lock-badge");
+    if (lockBadge) {
+      lockBadge.textContent = unlocking ? "Unlocking" : locked ? "Active" : "Standby";
+      lockBadge.className = `chip ${locked ? "chip-mint" : "chip-ice"}`;
+    }
+    const lockSubtitle = $("focus-lock-subtitle");
+    if (lockSubtitle) {
+      lockSubtitle.textContent = unlocking
+        ? "Obsidian Heart Protocol is releasing the lock…"
+        : locked
+          ? "Active — navigation is limited to the five workspace sections."
+          : "Inactive — normal navigation.";
+    }
+    const viewCalc = $("focus-view-calc-btn");
+    if (viewCalc) {
+      viewCalc.disabled = !locked || unlocking;
+      viewCalc.title = locked && !unlocking ? "Open the recovery calculator" : "Available while Focus Lock is active";
+    }
 
     document.querySelectorAll(".focus-mode").forEach((btn) => {
       btn.classList.toggle("is-active", Number(btn.dataset.minutes) === focus.minutes);
+      btn.disabled = locked;
+      btn.title = locked ? "Finish or unlock this session before changing its length" : "";
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      const allowed = FOCUS_LOCK_ALLOWED_VIEWS.includes(btn.dataset.view);
+      btn.classList.toggle("is-locked", locked && !allowed);
+      if (locked && !allowed) btn.setAttribute("aria-disabled", "true");
+      else btn.removeAttribute("aria-disabled");
+    });
+  }
+
+  function activateFocusLock() {
+    if (state.focusLock.active) return;
+    state.focusLock.active = true;
+    state.focusLock.unlocking = false;
+    if (!FOCUS_LOCK_ALLOWED_VIEWS.includes(state.view)) setView("focus");
+    toast("Focus Lock active — stay inside the workspace until the session ends.");
+  }
+
+  function releaseFocusLock() {
+    if (!state.focusLock.active && !state.focusLock.unlocking) return false;
+    state.focusLock.active = false;
+    state.focusLock.unlocking = false;
+    closeEscapeCalculator();
+    updateFocusUI();
+    return true;
+  }
+
+  function pulseLockIndicators() {
+    ["header-focus-lock", "sidebar-focus-lock"].forEach((id) => {
+      const el = $(id);
+      if (!el || el.hidden) return;
+      el.classList.remove("is-denied");
+      void el.offsetWidth;
+      el.classList.add("is-denied");
+      window.setTimeout(() => el.classList.remove("is-denied"), 420);
     });
   }
 
@@ -815,6 +953,20 @@
       state.focus.timerId = null;
     }
   }
+
+  function pauseRunningFocus() {
+    const focus = state.focus;
+    if (!focus.running) return;
+    focus.remaining = Math.max(0, (focus.endsAt - Date.now()) / 1000);
+    focus.running = false;
+    focus.endsAt = 0;
+    stopFocusTicker();
+  }
+
+  // The ticker still wakes every 250 ms so sessions end on time, but the DOM is
+  // only redrawn when the visible second changes. This keeps a running session
+  // near-idle on CPU (the old ring transition + pulse animation pegged a core).
+  let lastTickedSecond = -1;
 
   function tickFocus() {
     const focus = state.focus;
@@ -826,25 +978,33 @@
       focus.remaining = 0;
       focus.endsAt = 0;
       stopFocusTicker();
-      updateFocusUI();
-      toast("Focus session complete. Nice work.");
+      if (state.focusLock.active || state.focusLock.unlocking) {
+        releaseFocusLock();
+        toast("Focus session complete. Focus Lock released. Nice work.");
+      } else {
+        updateFocusUI();
+        toast("Focus session complete. Nice work.");
+      }
       return;
     }
+    const second = Math.ceil(focus.remaining);
+    if (second === lastTickedSecond) return;
+    lastTickedSecond = second;
     updateFocusUI();
   }
 
   function startFocusTicker() {
     stopFocusTicker();
+    lastTickedSecond = -1;
     state.focus.timerId = window.setInterval(tickFocus, 250);
   }
 
   function toggleFocus() {
     const focus = state.focus;
+    if (state.focusLock.unlocking) return;
     if (focus.running) {
-      focus.remaining = Math.max(0, (focus.endsAt - Date.now()) / 1000);
-      focus.running = false;
-      focus.endsAt = 0;
-      stopFocusTicker();
+      pauseRunningFocus();
+      // Pausing keeps Focus Lock active: the session is still in progress.
       updateFocusUI();
       return;
     }
@@ -852,19 +1012,27 @@
     focus.running = true;
     focus.endsAt = Date.now() + focus.remaining * 1000;
     startFocusTicker();
+    if (!state.focusLock.active) activateFocusLock();
     updateFocusUI();
   }
 
   function resetFocus() {
+    if (state.focusLock.unlocking) return;
     stopFocusTicker();
     const focus = state.focus;
     focus.running = false;
     focus.endsAt = 0;
     focus.remaining = focus.minutes * 60;
     updateFocusUI();
+    // Resetting never bypasses Focus Lock; it only restarts the block.
+    if (state.focusLock.active) toast("Timer reset — Focus Lock stays active.");
   }
 
   function setFocusMinutes(minutes) {
+    if (state.focusLock.active || state.focusLock.unlocking) {
+      toast("Finish or unlock the current focus session before changing its length.", "error");
+      return;
+    }
     stopFocusTicker();
     const focus = state.focus;
     focus.minutes = minutes;
@@ -884,6 +1052,199 @@
     if (target && typeof target.scrollIntoView === "function") {
       target.scrollIntoView({ behavior: "smooth", block: "center" });
     }
+  }
+
+  // ------------------------------------------------ recovery calculator
+  const ESCAPE_FEEDBACK_BASE = "escape-feedback mt-3 min-h-[18px] text-[12px] leading-relaxed";
+
+  function setEscapeFeedback(message, kind = "") {
+    const feedback = $("escape-feedback");
+    if (!feedback) return;
+    feedback.className = ESCAPE_FEEDBACK_BASE + (kind ? ` is-${kind}` : "");
+    feedback.textContent = message;
+  }
+
+  function openEscapeCalculator() {
+    if (!state.focusLock.active || state.focusLock.unlocking) {
+      toast("The recovery calculator opens while Focus Lock is active.");
+      return;
+    }
+    const modal = $("escape-calculator");
+    if (!modal) return;
+    const input = $("escape-answer");
+    input.value = "";
+    input.classList.remove("is-error");
+    setEscapeFeedback("Enter the answer to the expression above.");
+    modal.hidden = false;
+    window.requestAnimationFrame(() => modal.classList.add("is-visible"));
+    window.setTimeout(() => input.focus(), 40);
+  }
+
+  function closeEscapeCalculator() {
+    const modal = $("escape-calculator");
+    if (!modal || modal.hidden) return;
+    modal.classList.remove("is-visible");
+    window.setTimeout(() => {
+      if (!modal.classList.contains("is-visible")) modal.hidden = true;
+    }, 200);
+  }
+
+  function submitEscapeAnswer(event) {
+    if (event) event.preventDefault();
+    if (!state.focusLock.active || state.focusLock.unlocking) return;
+    const input = $("escape-answer");
+    const raw = input.value.trim();
+    const value = Number(raw);
+    if (!raw || !Number.isFinite(value) || value !== ESCAPE_CHALLENGE.answer) {
+      setEscapeFeedback(
+        raw ? "Incorrect. Focus Lock remains active — try again." : "Enter an answer first.",
+        "error"
+      );
+      input.value = "";
+      input.classList.remove("is-error");
+      void input.offsetWidth;
+      input.classList.add("is-error");
+      input.focus();
+      return;
+    }
+    input.classList.remove("is-error");
+    setEscapeFeedback("Correct — releasing Focus Lock.", "ok");
+    beginObsidianRelease();
+  }
+
+  function beginObsidianRelease() {
+    if (!state.focusLock.active || state.focusLock.unlocking) return;
+    state.focusLock.unlocking = true;
+    // Freeze the timer at the moment of escape; the session stays preserved.
+    pauseRunningFocus();
+    closeEscapeCalculator();
+    updateFocusUI();
+    playObsidianHeart(() => {
+      releaseFocusLock();
+      setView("overview");
+      toast("Focus Lock released. Welcome back.");
+    });
+  }
+
+  // ------------------------------------------------------- obsidian heart
+  let obsidianHeartRun = null;
+
+  function playObsidianHeart(onComplete) {
+    const overlay = $("obsidian-heart");
+    if (!overlay) {
+      if (typeof onComplete === "function") onComplete();
+      return;
+    }
+    if (obsidianHeartRun) obsidianHeartRun.stop(false);
+    overlay.hidden = false;
+    overlay.classList.remove("is-leaving", "is-active");
+    void overlay.offsetWidth;
+
+    const timers = [];
+    let particles = null;
+    const run = {
+      stop(complete) {
+        timers.forEach((id) => window.clearTimeout(id));
+        timers.length = 0;
+        if (particles) {
+          particles();
+          particles = null;
+        }
+        overlay.classList.remove("is-active", "is-leaving");
+        overlay.hidden = true;
+        if (obsidianHeartRun === run) obsidianHeartRun = null;
+        if (complete && typeof onComplete === "function") onComplete();
+      },
+    };
+    obsidianHeartRun = run;
+
+    window.requestAnimationFrame(() => {
+      if (obsidianHeartRun === run) overlay.classList.add("is-active");
+    });
+
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) particles = startHeartParticles($("obsidian-heart-particles"));
+
+    timers.push(window.setTimeout(() => {
+      if (obsidianHeartRun === run) overlay.classList.add("is-leaving");
+    }, OBSIDIAN_HEART_DURATION - OBSIDIAN_HEART_FADE));
+    timers.push(window.setTimeout(() => {
+      if (obsidianHeartRun !== run) return;
+      run.stop(false);
+      if (typeof onComplete === "function") onComplete();
+    }, OBSIDIAN_HEART_DURATION));
+  }
+
+  function startHeartParticles(canvas) {
+    if (!canvas || typeof canvas.getContext !== "function") return null;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let rafId = 0;
+    let lastDraw = 0;
+    // Small, soft and capped: 20 drifting motes (10 on small screens) drawn at
+    // CSS resolution and ~24 fps. Plenty for atmosphere, negligible CPU.
+    const count = width < 720 ? 10 : 20;
+    const palette = ["85, 217, 154", "181, 245, 207", "22, 134, 83"];
+
+    const makeParticle = (seedAnywhere) => ({
+      x: Math.random() * width,
+      y: seedAnywhere ? Math.random() * height : height + Math.random() * 40,
+      radius: 0.9 + Math.random() * 2.2,
+      speed: 0.14 + Math.random() * 0.38,
+      drift: 0.15 + Math.random() * 0.45,
+      phase: Math.random() * Math.PI * 2,
+      twinkle: 0.9 + Math.random() * 1.8,
+      alpha: 0.24 + Math.random() * 0.55,
+      color: palette[Math.floor(Math.random() * palette.length)],
+    });
+    const particles = Array.from({ length: count }, () => makeParticle(true));
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.max(1, Math.round(width));
+      canvas.height = Math.max(1, Math.round(height));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const frame = (now) => {
+      rafId = window.requestAnimationFrame(frame);
+      if (now - lastDraw < 41) return; // cap near 24 fps to stay light on CPU
+      const delta = lastDraw ? Math.min(0.08, (now - lastDraw) / 1000) : 0.041;
+      lastDraw = now;
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < particles.length; i += 1) {
+        const p = particles[i];
+        p.y -= p.speed * 60 * delta;
+        p.x += Math.sin((now / 1000) * p.drift + p.phase) * 0.18;
+        if (p.y < -12) particles[i] = makeParticle(false);
+        const shimmer = 0.65 + 0.35 * Math.sin((now / 1000) * p.twinkle + p.phase);
+        const fade = Math.max(0, Math.min(1, p.y / height));
+        const alpha = p.alpha * shimmer * (0.35 + 0.65 * (1 - fade));
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${p.color}, ${alpha.toFixed(3)})`;
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.radius > 2.3) {
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(${p.color}, ${(p.alpha * 0.12).toFixed(3)})`;
+          ctx.arc(p.x, p.y, p.radius * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+    rafId = window.requestAnimationFrame(frame);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      ctx.clearRect(0, 0, width, height);
+    };
   }
 
   // -------------------------------------------------------------- event wiring
@@ -962,8 +1323,34 @@
 
     $("focus-toggle").addEventListener("click", toggleFocus);
     $("focus-reset").addEventListener("click", resetFocus);
+    $("focus-view-toggle").addEventListener("click", toggleFocus);
+    $("focus-view-reset").addEventListener("click", resetFocus);
     document.querySelectorAll(".focus-mode").forEach((btn) => {
       btn.addEventListener("click", () => setFocusMinutes(Number(btn.dataset.minutes) || 25));
+    });
+
+    // Recovery calculator (Mathematical Escape)
+    $("focus-lock-calc-btn").addEventListener("click", openEscapeCalculator);
+    $("focus-view-calc-btn").addEventListener("click", openEscapeCalculator);
+    $("escape-close").addEventListener("click", closeEscapeCalculator);
+    $("escape-calculator").addEventListener("click", (event) => {
+      if (event.target.closest("[data-calc-close]")) closeEscapeCalculator();
+    });
+    $("escape-form").addEventListener("submit", submitEscapeAnswer);
+    document.querySelectorAll("[data-calc-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = $("escape-answer");
+        const key = btn.dataset.calcKey;
+        if (key === "clear") input.value = "";
+        else if (key === "back") input.value = input.value.slice(0, -1);
+        else if (input.value.length < 8) input.value += key;
+        input.focus();
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const modal = $("escape-calculator");
+      if (modal && !modal.hidden && !state.focusLock.unlocking) closeEscapeCalculator();
     });
   }
 
@@ -1063,6 +1450,9 @@
       refreshNotes,
       refreshMessages,
       refreshChat,
+      setView,
+      openEscapeCalculator,
+      closeEscapeCalculator,
     };
   }
 

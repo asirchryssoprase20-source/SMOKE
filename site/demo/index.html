@@ -101,9 +101,18 @@
     <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z"/>
     </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>
+    </symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.6v3.9l2.6 1.8"/><path d="M9.5 2.5h5"/><path d="M12 2.5V6"/><path d="m18.3 6.2 1-1"/>
+    </symbol>
   </svg>
 
-  <div class="demo-shell relative h-screen w-screen overflow-hidden bg-obsidian text-soft">
+  <div id="app-shell" class="demo-shell relative h-screen w-screen overflow-hidden bg-obsidian text-soft">
     <!-- Ambient background -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <div class="aurora-blob aurora-a"></div>
@@ -178,7 +187,25 @@
             <svg class="nav-icon"><use href="#i-note"/></svg><span>Notes</span>
             <span id="nav-note-badge" class="nav-badge">0</span>
           </button>
+          <button type="button" class="nav-btn" data-view="focus">
+            <svg class="nav-icon"><use href="#i-timer"/></svg><span>Focus Timer</span>
+            <span id="nav-focus-indicator" class="nav-lock-mini" hidden title="Focus Lock active"><svg class="size-3.5"><use href="#i-lock"/></svg></span>
+          </button>
         </nav>
+
+        <!-- Focus Lock status: only visible while a focus session holds the lock. -->
+        <div id="sidebar-focus-lock" class="focus-lock-card mt-3" hidden role="status" aria-live="polite">
+          <div class="flex items-center gap-2.5">
+            <span class="focus-lock-glyph"><svg class="size-4"><use href="#i-lock"/></svg></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[10px] font-semibold uppercase tracking-[0.16em] text-mint">Focus Lock</div>
+              <div id="sidebar-focus-time" class="focus-lock-time mt-0.5 tabular-nums">25:00 remaining</div>
+            </div>
+            <button type="button" id="focus-lock-calc-btn" class="focus-lock-calc" aria-label="Open recovery calculator" title="Recovery calculator">
+              <svg class="size-4"><use href="#i-calc"/></svg>
+            </button>
+          </div>
+        </div>
 
         <div class="sidebar-tip mt-6 px-1">
           <div class="glass-inset rounded-2xl p-3.5">
@@ -224,6 +251,11 @@
               <div id="header-date" class="mt-0.5 text-[11px] text-smoke">Loading date…</div>
             </div>
             <div class="hidden h-8 w-px bg-emerald/25 min-[1120px]:block"></div>
+            <div id="header-focus-lock" class="focus-lock-pill" hidden title="Focus Lock active — navigation is limited to Dashboard, Tasks, Notes, AI Assistant and Focus Timer.">
+              <svg class="size-3.5"><use href="#i-lock"/></svg>
+              <span>Focus Lock</span>
+              <span id="header-focus-time" class="focus-lock-time tabular-nums">25:00</span>
+            </div>
             <div class="glass-soft flex items-center gap-2 rounded-full px-3.5 py-2 text-[12px] text-soft">
               <span class="relative flex size-2"><span class="absolute inline-flex size-full rounded-full bg-mint opacity-25"></span><span class="relative inline-flex size-2 rounded-full bg-mint"></span></span>
               <span>Local · Online</span>
@@ -517,12 +549,169 @@
               </div>
             </div>
           </section>
+
+          <!-- ============================ FOCUS TIMER ============================ -->
+          <section id="view-focus" class="view scroll-area h-full overflow-y-auto pr-1">
+            <div class="grid grid-cols-1 items-start gap-4 pb-2 min-[1080px]:grid-cols-[minmax(0,1.18fr)_minmax(300px,0.82fr)]">
+              <div class="glass relative overflow-hidden rounded-[28px] p-5 min-[1180px]:p-7">
+                <div class="pointer-events-none absolute -bottom-24 -right-20 size-64 rounded-full bg-sage/10 blur-3xl"></div>
+                <div class="relative flex items-start justify-between gap-3">
+                  <div>
+                    <h2 class="font-display text-[20px] font-semibold tracking-[-0.01em] text-sage">Focus Timer</h2>
+                    <p id="focus-view-subtitle" class="mt-1 text-[12.5px] text-smoke">Deep work, one block at a time.</p>
+                  </div>
+                  <span class="grid size-10 place-items-center rounded-xl bg-sage/10 text-sage"><svg class="size-5"><use href="#i-bolt"/></svg></span>
+                </div>
+                <div class="relative mt-5 flex flex-col items-center">
+                  <div class="relative grid size-[264px] place-items-center">
+                    <svg class="size-full -rotate-90" viewBox="0 0 168 168" aria-hidden="true">
+                      <circle cx="84" cy="84" r="72" fill="none" stroke="rgba(85,217,154,0.14)" stroke-width="7"/>
+                      <circle id="focus-view-ring" class="focus-ring" cx="84" cy="84" r="72" fill="none" stroke="url(#focusViewGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="0"/>
+                      <defs>
+                        <linearGradient id="focusViewGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#55D99A"/><stop offset="1" stop-color="#B5F5CF"/>
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                      <div id="focus-view-time" class="font-mono text-[46px] font-medium leading-none tracking-[0.02em] text-sage tabular-nums">25:00</div>
+                      <div id="focus-view-state" class="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.24em] text-smoke">Ready</div>
+                      <div id="focus-view-lock" class="focus-lock-mini mt-3" hidden>
+                        <svg class="size-3"><use href="#i-lock"/></svg><span>Focus Lock active</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mt-4 flex w-full items-center justify-center gap-2">
+                    <div class="glass-inset inline-flex rounded-full p-1" role="group" aria-label="Focus length">
+                      <button type="button" class="focus-mode is-active" data-minutes="25">25m</button>
+                      <button type="button" class="focus-mode" data-minutes="5">5m</button>
+                      <button type="button" class="focus-mode" data-minutes="15">15m</button>
+                    </div>
+                  </div>
+                  <div class="mt-3 flex w-full max-w-[360px] items-center gap-2">
+                    <button type="button" id="focus-view-toggle" class="btn-primary flex-1">
+                      <svg class="size-4"><use href="#i-play"/></svg><span>Start focus</span>
+                    </button>
+                    <button type="button" id="focus-view-reset" class="btn-ghost !px-3.5" aria-label="Reset timer" title="Reset timer">
+                      <svg class="size-4"><use href="#i-rotate"/></svg>
+                    </button>
+                  </div>
+                  <p class="mt-4 max-w-[430px] text-center text-[11.5px] leading-relaxed text-dim">Starting the timer turns on Focus Lock. The same session keeps counting while you move between Dashboard, Tasks, Notes, Assistant and this page.</p>
+                </div>
+              </div>
+
+              <div class="glass relative overflow-hidden rounded-[28px] p-5 min-[1180px]:p-6">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 class="font-display text-[18px] font-semibold tracking-[-0.01em] text-sage">Focus Lock</h3>
+                    <p id="focus-lock-subtitle" class="mt-1 text-[12px] text-smoke">Inactive — normal navigation.</p>
+                  </div>
+                  <span id="focus-lock-badge" class="chip chip-ice">Standby</span>
+                </div>
+                <div class="glass-inset mt-4 rounded-2xl p-4">
+                  <div class="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-mint">
+                    <svg class="size-3.5"><use href="#i-lock"/></svg> Allowed while locked
+                  </div>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <span class="chip">Dashboard</span><span class="chip">Tasks</span><span class="chip">Notes</span><span class="chip">AI Assistant</span><span class="chip">Focus Timer</span>
+                  </div>
+                  <p class="mt-3 text-[11.5px] leading-relaxed text-smoke">Focus Lock keeps navigation inside SMOKE's workspace while a session runs. It never touches Windows settings, keyboard shortcuts or other apps.</p>
+                </div>
+                <div class="glass-inset mt-3 rounded-2xl p-4">
+                  <div class="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-dim">Recovery</div>
+                  <p class="mt-2 text-[11.5px] leading-relaxed text-smoke">Need to step out? While Focus Lock is active, open the discreet recovery calculator from the sidebar (or below) and solve the check.</p>
+                  <button type="button" id="focus-view-calc-btn" class="btn-ghost mt-3 !px-3.5 !py-2 text-[12px]" disabled>
+                    <svg class="size-3.5"><use href="#i-calc"/></svg> Open calculator
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </main>
     </div>
 
     <!-- Toasts -->
     <div id="toast-container" class="pointer-events-none fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2"></div>
+
+    <!-- Mathematical Escape: discreet recovery calculator (only opens while Focus Lock is active). -->
+    <div id="escape-calculator" class="lock-modal" hidden role="dialog" aria-modal="true" aria-labelledby="escape-title">
+      <div class="lock-modal-backdrop" data-calc-close></div>
+      <div class="lock-modal-panel glass" role="document">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="grid size-9 place-items-center rounded-xl bg-emerald/20 text-mint"><svg class="size-[18px]"><use href="#i-calc"/></svg></span>
+            <div>
+              <h2 id="escape-title" class="font-display text-[17px] font-semibold text-sage">Calculator</h2>
+              <p class="text-[11.5px] text-smoke">Solve the check to release Focus Lock.</p>
+            </div>
+          </div>
+          <button type="button" id="escape-close" class="icon-btn" aria-label="Close calculator" title="Close">
+            <svg class="size-4"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <form id="escape-form" class="mt-4" autocomplete="off" novalidate>
+          <div class="calc-display">
+            <div id="escape-expression" class="calc-expression">500 - 357 = ?</div>
+            <input id="escape-answer" class="calc-answer" type="text" inputmode="numeric" maxlength="8" placeholder="Answer" aria-label="Answer to 500 - 357" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="calc-keys mt-3" aria-label="Calculator keypad">
+            <button type="button" class="calc-key" data-calc-key="7">7</button>
+            <button type="button" class="calc-key" data-calc-key="8">8</button>
+            <button type="button" class="calc-key" data-calc-key="9">9</button>
+            <button type="button" class="calc-key" data-calc-key="4">4</button>
+            <button type="button" class="calc-key" data-calc-key="5">5</button>
+            <button type="button" class="calc-key" data-calc-key="6">6</button>
+            <button type="button" class="calc-key" data-calc-key="1">1</button>
+            <button type="button" class="calc-key" data-calc-key="2">2</button>
+            <button type="button" class="calc-key" data-calc-key="3">3</button>
+            <button type="button" class="calc-key is-muted" data-calc-key="clear">C</button>
+            <button type="button" class="calc-key" data-calc-key="0">0</button>
+            <button type="button" class="calc-key is-muted" data-calc-key="back" aria-label="Backspace">⌫</button>
+          </div>
+          <p id="escape-feedback" class="escape-feedback mt-3 min-h-[18px] text-[12px] leading-relaxed" role="status" aria-live="polite">Enter the answer to the expression above.</p>
+          <button type="submit" class="btn-primary mt-3 w-full">Unlock</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Obsidian Heart Protocol: plays once when the Mathematical Escape is solved. -->
+    <div id="obsidian-heart" class="obsidian-heart" hidden aria-hidden="true">
+      <canvas id="obsidian-heart-particles" class="obsidian-heart-particles"></canvas>
+      <div class="obsidian-heart-veil"></div>
+      <div class="obsidian-heart-stage">
+        <div class="obsidian-heart-protocol">OBSIDIAN HEART PROTOCOL</div>
+        <div class="obsidian-heart-core">
+          <span class="obsidian-ring obsidian-ring-1"></span>
+          <span class="obsidian-ring obsidian-ring-2"></span>
+          <span class="obsidian-ring obsidian-ring-3"></span>
+          <div class="obsidian-heart-glow"></div>
+          <div class="obsidian-heart-beat">
+            <svg class="obsidian-heart-svg" viewBox="0 0 200 190" aria-hidden="true">
+              <defs>
+                <radialGradient id="obsidianHeartFill" cx="36%" cy="28%" r="82%">
+                  <stop offset="0" stop-color="#F4FFF9"/>
+                  <stop offset="0.22" stop-color="#B5F5CF"/>
+                  <stop offset="0.5" stop-color="#55D99A"/>
+                  <stop offset="0.78" stop-color="#168653"/>
+                  <stop offset="1" stop-color="#0A3523"/>
+                </radialGradient>
+                <linearGradient id="obsidianHeartRim" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#E5EEE8" stop-opacity="0.55"/>
+                  <stop offset="1" stop-color="#168653" stop-opacity="0.1"/>
+                </linearGradient>
+              </defs>
+              <path d="M100 176 C 42 138 12 104 12 68 C 12 38 35 16 63 16 C 81 16 95 27 100 42 C 105 27 119 16 137 16 C 165 16 188 38 188 68 C 188 104 158 138 100 176 Z" fill="url(#obsidianHeartFill)"/>
+              <path d="M100 176 C 42 138 12 104 12 68 C 12 38 35 16 63 16 C 81 16 95 27 100 42 C 105 27 119 16 137 16 C 165 16 188 38 188 68 C 188 104 158 138 100 176 Z" fill="none" stroke="url(#obsidianHeartRim)" stroke-width="2"/>
+              <path d="M36 56 C 42 36 56 28 72 28" fill="none" stroke="#F4FFF9" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="obsidian-heart-code">143</div>
+          </div>
+        </div>
+        <div class="obsidian-heart-brand">SMOKE</div>
+        <div class="obsidian-heart-released">FOCUS LOCK RELEASED</div>
+      </div>
+    </div>
   </div>
 
   <script src="web-bridge.js"></script>
