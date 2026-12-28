@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMOKE — Personal intelligence, running locally</title>
+  <meta name="description" content="SMOKE is a local-first Windows desktop assistant for tasks, notes, chat and live system telemetry — built with Python, PySide6, Qt WebEngine and SQLite. Try the live web demo or download the portable build.">
+  <meta name="theme-color" content="#080D0B">
+  <link rel="canonical" href="https://smoke-assistant.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SMOKE">
+  <meta property="og:title" content="SMOKE — Personal intelligence, running locally">
+  <meta property="og:description" content="A local-first desktop assistant for tasks, notes, chat and live system telemetry. Try the live demo in your browser or download the portable Windows build.">
+  <meta property="og:url" content="https://smoke-assistant.vercel.app/">
+  <meta property="og:image" content="https://smoke-assistant.vercel.app/assets/screenshots/overview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SMOKE — Personal intelligence, running locally">
+  <meta name="twitter:description" content="A local-first desktop assistant for tasks, notes, chat and live system telemetry. Live web demo + portable Windows build.">
+  <meta name="twitter:image" content="https://smoke-assistant.vercel.app/assets/screenshots/overview.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/landing.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.3 12.3 2.5 2.5 4.9-5.1"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.3 12.3 2.5 2.5 4.9-5.1"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M7 3.5h10A1.5 1.5 0 0 1 18.5 5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.6 8l4.5 1.6-4.5 1.6L11 15.7 9.4 11.2 4.9 9.6 9.4 8 11 3.5Z"/><path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="m12 14 4.2-5.2"/><circle cx="12" cy="14" r="1.5"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 5.8v5.4c0 4.3 2.9 7.6 7 9.8 4.1-2.2 7-5.5 7-9.8V5.8L12 3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></symbol>
+    <symbol id="i-bridge" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/><path d="m7 6-3 3 3 3M17 12l3 3-3 3"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 5.5 13.5H11l-1 8L17.5 10H12l1-7.5Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.4" fill="currentColor" stroke="none"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.4" fill="currentColor" stroke="none"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.4" fill="currentColor" stroke="none"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4.5v5.5h5.5"/><path d="M4.9 14.5a7.8 7.8 0 1 0 .9-7.3L4 10"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="SMOKE — back to top">
+        <img src="assets/icon.svg" width="36" height="36" alt="">
+        <span class="brand-text"><strong>SMOKE</strong><small>Personal intelligence</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#demo">Live demo</a>
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#how">Under the hood</a>
+        <a href="#download">Download</a>
+      </nav>
+      <div class="header-actions">
+        <a class="icon-link" href="https://github.com/asirchryssoprase20-source/SMOKE" target="_blank" rel="noopener" aria-label="SMOKE on GitHub" title="SMOKE on GitHub">
+          <svg class="icon"><use href="#i-github"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="/demo/">Try the demo</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================ HERO -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="hero-copy reveal">
+          <a class="eyebrow" href="https://github.com/asirchryssoprase20-source/SMOKE/releases/tag/v0.2.0" target="_blank" rel="noopener">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            v0.2.0 released · Windows portable build
+            <svg class="icon icon-sm"><use href="#i-arrow-up-right"/></svg>
+          </a>
+          <h1>Personal intelligence,<br><span class="grad">running locally.</span></h1>
+          <p class="lede">
+            SMOKE is a calm, local-first desktop assistant for <strong>tasks</strong>, <strong>notes</strong>,
+            <strong>chat</strong> and <strong>live system telemetry</strong> — built with Python, PySide6,
+            Qt WebEngine and SQLite. Nothing leaves your machine unless you ask it to.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="/demo/">
+              <svg class="icon"><use href="#i-play"/></svg>
+              Open the live demo
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/asirchryssoprase20-source/SMOKE/releases/latest" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-download"/></svg>
+              Download for Windows
+            </a>
+            <a class="btn btn-quiet btn-lg" href="https://github.com/asirchryssoprase20-source/SMOKE" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-github"/></svg>
+              Source code
+            </a>
+          </div>
+          <ul class="hero-meta" role="list">
+            <li><svg class="icon icon-sm"><use href="#i-windows"/></svg> Windows 10 / 11 · 64-bit</li>
+            <li><svg class="icon icon-sm"><use href="#i-check"/></svg> Portable ZIP · no installer</li>
+            <li><svg class="icon icon-sm"><use href="#i-lock"/></svg> No account · no telemetry</li>
+          </ul>
+        </div>
+
+        <figure class="hero-shot reveal">
+          <div class="window-frame">
+            <div class="window-bar" aria-hidden="true">
+              <span class="wb-dots"><i></i><i></i><i></i></span>
+              <span class="wb-title">SMOKE — Overview</span>
+              <span class="wb-tag">Live desktop build</span>
+            </div>
+            <img src="assets/screenshots/overview.png" width="1805" height="927"
+                 alt="SMOKE desktop app overview: greeting, CPU / memory / screen time cards, today's tasks and the focus timer.">
+          </div>
+          <figcaption>The actual SMOKE desktop app on Windows 11 — real telemetry, real tasks.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================ DEMO BAND -->
+    <section class="section section-tight" id="demo">
+      <div class="wrap">
+        <div class="demo-band glass reveal">
+          <div class="demo-copy">
+            <p class="kicker"><svg class="icon icon-sm"><use href="#i-play"/></svg> Live web demo</p>
+            <h2>Try SMOKE right now,<br>without installing anything.</h2>
+            <p>
+              The demo is the real SMOKE interface — the same HTML, CSS and JavaScript the desktop app ships —
+              running in your browser. Add tasks, write notes, talk to the assistant, start the focus timer.
+              It is honest about what a browser tab can and cannot do:
+            </p>
+            <ul class="demo-facts" role="list">
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg> <span>Needs a desktop-sized window (1000&nbsp;px or wider) — SMOKE is a desktop app.</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg> <span>Tasks, notes and chat are saved in <strong>this browser only</strong> (localStorage).</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg> <span>The built-in assistant skills are ported to JavaScript and work for real.</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg> <span>System telemetry is <strong>simulated</strong> — a browser cannot read your CPU or RAM.</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-reset"/></svg> <span><strong>Reset data</strong> in the demo bar clears everything and restores the starting state.</span></li>
+            </ul>
+          </div>
+          <div class="demo-cta">
+            <div class="demo-cta-icon" aria-hidden="true">
+              <img src="assets/icon.svg" width="72" height="72" alt="">
+            </div>
+            <a class="btn btn-primary btn-lg btn-block" href="/demo/">
+              <svg class="icon"><use href="#i-play"/></svg>
+              Launch the live demo
+            </a>
+            <p class="demo-url">smoke-assistant.vercel.app/demo</p>
+            <p class="demo-note">No sign-up. No cookies. Best on a desktop screen (1000&nbsp;px+).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ FEATURES -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Everything in one quiet workspace</p>
+          <h2>Small tool. Serious craft.</h2>
+          <p class="section-lede">Four focused views, a Python bridge and a SQLite database — no cloud dependency, no clutter.</p>
+        </header>
+
+        <div class="feature-grid">
+          <article class="feature glass reveal">
+            <div class="feature-icon"><svg class="icon"><use href="#i-tasks"/></svg></div>
+            <h3>Tasks that stay out of your way</h3>
+            <p>Capture a task in one keystroke, tick it off, filter open or done, and clear finished work. The assistant can add and complete tasks for you.</p>
+          </article>
+          <article class="feature glass reveal">
+            <div class="feature-icon"><svg class="icon"><use href="#i-note"/></svg></div>
+            <h3>Notes kept on your PC</h3>
+            <p>Jot quick thoughts with optional titles. SMOKE auto-titles untitled notes and stores every note in a local SQLite database.</p>
+          </article>
+          <article class="feature glass reveal">
+            <div class="feature-icon"><svg class="icon"><use href="#i-sparkles"/></svg></div>
+            <h3>An assistant that works offline</h3>
+            <p>Built-in skills handle tasks, notes, system status, time, date and math with no model and no internet. Point SMOKE at an Ollama-compatible server when you want open-ended chat.</p>
+          </article>
+          <article class="feature glass reveal">
+            <div class="feature-icon"><svg class="icon"><use href="#i-gauge"/></svg></div>
+            <h3>Honest system telemetry</h3>
+            <p>Live CPU, memory, disk, process count, uptime and screen time — plus scoped auto-care that only trims SMOKE&rsquo;s own memory and database.</p>
+          </article>
+          <article class="feature glass reveal">
+            <div class="feature-icon"><svg class="icon"><use href="#i-timer"/></svg></div>
+            <h3>Focus timer</h3>
+            <p>Pick a 25, 5 or 15 minute block and watch the ring count down. One block at a time, right next to your tasks.</p>
+          </article>
+          <article class="feature glass reveal">
+            <div class="feature-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
+            <h3>Local-first by design</h3>
+            <p>No accounts, no cloud sync, no analytics. A native Qt window renders the UI, a Python bridge does the work, and one SQLite file keeps your data.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ SCREENSHOTS -->
+    <section class="section" id="screenshots">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Screenshots</p>
+          <h2>Emerald Obsidian, in every view</h2>
+          <p class="section-lede">Captured from the running Windows build — no mockups.</p>
+        </header>
+
+        <div class="gallery reveal">
+          <div class="gallery-tabs" role="tablist" aria-label="SMOKE views">
+            <button type="button" class="gallery-tab is-active" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-shot="overview">
+              <svg class="icon icon-sm"><use href="#i-gauge"/></svg> Overview
+            </button>
+            <button type="button" class="gallery-tab" role="tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="false" tabindex="-1" data-shot="tasks">
+              <svg class="icon icon-sm"><use href="#i-tasks"/></svg> Tasks
+            </button>
+            <button type="button" class="gallery-tab" role="tab" id="tab-assistant" aria-controls="panel-assistant" aria-selected="false" tabindex="-1" data-shot="assistant">
+              <svg class="icon icon-sm"><use href="#i-sparkles"/></svg> Assistant
+            </button>
+            <button type="button" class="gallery-tab" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false" tabindex="-1" data-shot="notes">
+              <svg class="icon icon-sm"><use href="#i-note"/></svg> Notes
+            </button>
+          </div>
+
+          <div class="gallery-panels">
+            <figure class="gallery-panel window-frame is-active" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" data-panel="overview">
+              <div class="window-bar" aria-hidden="true">
+                <span class="wb-dots"><i></i><i></i><i></i></span><span class="wb-title">SMOKE — Overview</span><span class="wb-tag">Command center</span>
+              </div>
+              <img src="assets/screenshots/overview.png" width="1805" height="927" loading="lazy" alt="Overview view with greeting, telemetry cards, today's tasks and the focus timer.">
+              <figcaption>The overview brings telemetry, tasks and the focus timer together.</figcaption>
+            </figure>
+            <figure class="gallery-panel window-frame" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks" data-panel="tasks" hidden>
+              <div class="window-bar" aria-hidden="true">
+                <span class="wb-dots"><i></i><i></i><i></i></span><span class="wb-title">SMOKE — Tasks</span><span class="wb-tag">Task board</span>
+              </div>
+              <img src="assets/screenshots/tasks.png" width="1805" height="927" loading="lazy" alt="Tasks view showing a task board with open and completed tasks, filters and quick add.">
+              <figcaption>Filter open or done, tick things off, or clear completed work in one click.</figcaption>
+            </figure>
+            <figure class="gallery-panel window-frame" role="tabpanel" id="panel-assistant" aria-labelledby="tab-assistant" data-panel="assistant" hidden>
+              <div class="window-bar" aria-hidden="true">
+                <span class="wb-dots"><i></i><i></i><i></i></span><span class="wb-title">SMOKE — Assistant</span><span class="wb-tag">Built-in skills</span>
+              </div>
+              <img src="assets/screenshots/assistant.png" width="1805" height="927" loading="lazy" alt="Assistant view showing a chat where SMOKE calculates an expression and adds a task.">
+              <figcaption>Ask for math, add a task, save a note or read system status — all offline.</figcaption>
+            </figure>
+            <figure class="gallery-panel window-frame" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" data-panel="notes" hidden>
+              <div class="window-bar" aria-hidden="true">
+                <span class="wb-dots"><i></i><i></i><i></i></span><span class="wb-title">SMOKE — Notes</span><span class="wb-tag">Stored locally</span>
+              </div>
+              <img src="assets/screenshots/notes.png" width="1805" height="927" loading="lazy" alt="Notes view with a new note form on the left and saved notes on the right.">
+              <figcaption>Untitled notes get a sensible title automatically; everything stays in your SQLite file.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ UNDER THE HOOD -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Under the hood</p>
+          <h2>A small, readable stack</h2>
+          <p class="section-lede">The whole app is a handful of Python modules and one static web UI — easy to audit, easy to extend.</p>
+        </header>
+
+        <ol class="pipeline reveal" role="list">
+          <li><span class="pipe-icon"><svg class="icon"><use href="#i-code"/></svg></span><span><strong>HTML / CSS / JS UI</strong><small>rendered in Qt WebEngine</small></span></li>
+          <li class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"/></svg></li>
+          <li><span class="pipe-icon"><svg class="icon"><use href="#i-bridge"/></svg></span><span><strong>QWebChannel bridge</strong><small>small typed Python API</small></span></li>
+          <li class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"/></svg></li>
+          <li><span class="pipe-icon"><svg class="icon"><use href="#i-sparkles"/></svg></span><span><strong>Python engine</strong><small>assistant skills + telemetry</small></span></li>
+          <li class="pipe-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"/></svg></li>
+          <li><span class="pipe-icon"><svg class="icon"><use href="#i-db"/></svg></span><span><strong>SQLite</strong><small><code>~/.smoke/smoke.db</code></small></span></li>
+        </ol>
+
+        <div class="how-grid">
+          <article class="how-card glass reveal">
+            <span class="how-num">01</span>
+            <h3>Interface</h3>
+            <p>The window is a Qt WebEngine view rendering plain HTML, CSS and JavaScript. The Emerald Obsidian palette lives in one set of theme tokens; the markup is a single page with four views.</p>
+          </article>
+          <article class="how-card glass reveal">
+            <span class="how-num">02</span>
+            <h3>Bridge &amp; engine</h3>
+            <p>A QWebChannel object exposes tasks, notes, chat, telemetry and model status to the page. Python handles the built-in skills on a worker thread, so typing never blocks the UI.</p>
+          </article>
+          <article class="how-card glass reveal">
+            <span class="how-num">03</span>
+            <h3>Data &amp; optional AI</h3>
+            <p>One SQLite file stores tasks, notes and chat history. Open-ended chat is optional: SMOKE talks to any Ollama-compatible server on <code>127.0.0.1:11434</code>, which is not bundled.</p>
+          </article>
+        </div>
+
+        <div class="stack-tags reveal" aria-label="Built with">
+          <span class="stack-label">Built with</span>
+          <span class="tag">Python</span>
+          <span class="tag">PySide6</span>
+          <span class="tag">Qt WebEngine</span>
+          <span class="tag">QWebChannel</span>
+          <span class="tag">SQLite</span>
+          <span class="tag">psutil</span>
+          <span class="tag">Tailwind CSS pipeline</span>
+          <span class="tag">PyInstaller</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ DOWNLOAD -->
+    <section class="section" id="download">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Download</p>
+          <h2>Take SMOKE with you</h2>
+          <p class="section-lede">A portable Windows folder in a single ZIP. Unzip it, keep <code>SMOKE.exe</code> and <code>_internal</code> together, and double-click.</p>
+        </header>
+
+        <div class="download-grid">
+          <div class="download-card glass reveal">
+            <div class="download-top">
+              <div class="download-mark"><img src="assets/icon.svg" width="64" height="64" alt=""></div>
+              <div>
+                <p class="download-version">SMOKE v0.2.0</p>
+                <h3>Windows portable build</h3>
+              </div>
+            </div>
+            <a class="btn btn-primary btn-lg btn-block" href="https://github.com/asirchryssoprase20-source/SMOKE/releases/latest" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-download"/></svg>
+              Download portable ZIP
+            </a>
+            <p class="download-file"><code>SMOKE-v0.2.0-Windows-Portable.zip</code> · 215 MB · Windows 10 / 11, 64-bit</p>
+            <div class="download-sub">
+              <a class="btn btn-ghost" href="https://github.com/asirchryssoprase20-source/SMOKE/releases/tag/v0.2.0" target="_blank" rel="noopener">
+                <svg class="icon"><use href="#i-arrow-up-right"/></svg> Release notes
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/asirchryssoprase20-source/SMOKE" target="_blank" rel="noopener">
+                <svg class="icon"><use href="#i-github"/></svg> Source on GitHub
+              </a>
+            </div>
+          </div>
+
+          <div class="download-info glass reveal">
+            <h3>What&rsquo;s inside</h3>
+            <ul class="check-list" role="list">
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg><span><strong>SMOKE.exe</strong> — the portable launcher; nothing to install.</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg><span><strong>_internal\</strong> — bundled Python, PySide6 and Qt WebEngine.</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg><span><strong>source\</strong> — the clean Python and web UI source for reference.</span></li>
+              <li><svg class="icon icon-sm"><use href="#i-check"/></svg><span><strong>README.txt</strong> — how to run it, where data lives, what works offline.</span></li>
+            </ul>
+            <div class="callout">
+              <svg class="icon"><use href="#i-shield"/></svg>
+              <p><strong>Unsigned build.</strong> The first launch on a new PC may show a Windows SmartScreen warning. Choose <em>More info</em> → <em>Run anyway</em> — or build from source if you prefer.</p>
+            </div>
+            <p class="fineprint">Your tasks, notes and chats are saved on the PC that runs SMOKE, in <code>%USERPROFILE%\.smoke\smoke.db</code>. The optional Ollama-compatible local model is not included; SMOKE works offline without one.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="SMOKE — back to top">
+          <img src="assets/icon.svg" width="32" height="32" alt="">
+          <span class="brand-text"><strong>SMOKE</strong><small>Personal intelligence, running locally</small></span>
+        </a>
+        <p>Built by Asir MJ Chryssoprase. Open source on GitHub.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="/demo/">Live demo</a>
+        <a href="https://github.com/asirchryssoprase20-source/SMOKE" target="_blank" rel="noopener">GitHub repository</a>
+        <a href="https://github.com/asirchryssoprase20-source/SMOKE/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://asir-tech-port.vercel.app/projects/smoke" target="_blank" rel="noopener">Portfolio case study</a>
+      </nav>
+    </div>
+    <div class="wrap footer-base">
+      <span>© 2026 Asir MJ Chryssoprase</span>
+      <span>This site sets no cookies. The web demo stores data only in your browser.</span>
+    </div>
+  </footer>
+
+  <script src="assets/landing.js" defer></script>
+</body>
+</html>

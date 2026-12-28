@@ -4,9 +4,25 @@
 
 A local-first personal desktop assistant for Windows, macOS and Linux. It runs as a native PySide6 window with a modern glass-style interface (Qt WebEngine + Tailwind CSS v4), backed by Python, SQLite and `psutil`. Everything is stored on your machine — no account, no cloud.
 
-Portfolio case study: <https://asir-tech-port.vercel.app/projects/smoke>
+- **Download for Windows (portable, v0.2.0, ~215 MB):** <https://github.com/asirchryssoprase20-source/SMOKE/releases/latest>
+- **Portfolio case study:** <https://asir-tech-port.vercel.app/projects/smoke>
+- **Landing page and interactive web demo (local preview):** [`site/`](site/) — static files, not yet deployed. See [Try SMOKE](#try-smoke).
 
 The interface uses the **Emerald Obsidian** design system (Deep Obsidian `#080D0B`, Shadow Forest `#101B16`, Dark Emerald `#14251C`, Emerald Green `#168653`, Electric Mint `#55D99A`, Pale Sage `#B5F5CF`, Smoky Grey `#82958A`, Soft White `#E5EEE8`), centralised in `smoke/config.py` (`COLORS`) and the Tailwind `@theme` tokens in `smoke/web/input.css`. The brand mark (`smoke/web/icon.svg` and the inline sidebar logo) is an orbital emerald orb carrying an S monogram.
+
+## Try SMOKE
+
+- **Windows portable build** — download `SMOKE-v0.2.0-Windows-Portable.zip` from the [latest release](https://github.com/asirchryssoprase20-source/SMOKE/releases/latest), unzip it and run `SMOKE.exe`. It bundles Python and the app source, and needs no installer.
+- **Landing page and interactive web demo (local preview)** — the static site lives in [`site/`](site/). It includes screenshots captured from the real portable desktop build and a browser-only version of the interface. In the demo, tasks, notes, chat, focus timer and built-in assistant skills are ported to JavaScript; data stays in your browser's `localStorage` (backed by a `QWebChannel` shim instead of Python) and telemetry is simulated. It needs a screen about 1000 px wide or more.
+
+To preview the site locally, serve the `site/` folder with any static server, for example:
+
+```powershell
+python -m http.server 4173 -d site
+# open http://localhost:4173/ or http://localhost:4173/demo/
+```
+
+The web demo is a lightweight preview; the portable desktop build is the real local-first application with SQLite storage and live system telemetry. The site is not deployed online yet.
 
 ## What works
 
@@ -130,6 +146,10 @@ Files:
 - `smoke/web/icon.svg` — app icon / brand mark (orbital emerald orb with S monogram)
 - `smoke/web/icon.ico` — multi-size Windows icon exported from the same brand mark (used for the window/taskbar icon and desktop shortcut)
 
+### Landing page and web demo
+
+`site/` is the static source of the landing page and browser demo. It is plain HTML, CSS and JavaScript with no build step and no external requests. (The canonical/OG tags still use the intended `https://smoke-assistant.vercel.app/` URL for when it is deployed; update them if the final domain differs.) `site/demo/index.html` reuses the app's UI markup and `app.js`; `site/demo/web-bridge.js` replaces the Python/QWebChannel bridge with a `localStorage`-backed shim so the same interface runs in a browser. When `smoke/ui/bridge.py` or `smoke/web/app.js` changes, keep `site/demo/web-bridge.js` and the copied UI files in sync.
+
 ## Project structure
 
 ```text
@@ -138,6 +158,9 @@ SMOKE/
 ├── requirements.txt
 ├── package.json
 ├── README.md
+├── docs/
+│   └── screenshots/         # captures used in this README
+├── site/                    # landing page + browser demo (static, Vercel)
 └── smoke/
     ├── __init__.py
     ├── __main__.py          # CLI entry point (--text, --version)
