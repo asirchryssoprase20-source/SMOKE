@@ -22,17 +22,11 @@
   --color-rose: #D9776F;     /* muted red — errors */
 
   --animate-rise: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-pop: pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(9px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pop {
-  from { opacity: 0; transform: scale(0.94); }
-  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes typing {
@@ -61,7 +55,7 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes calc-shake {
+@keyframes lock-shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px); }
   40% { transform: translateX(5px); }
@@ -946,25 +940,6 @@
     white-space: nowrap;
   }
 
-  .focus-lock-calc {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    flex: none;
-    border-radius: 10px;
-    border: 1px solid rgba(85, 217, 154, 0.18);
-    background: rgba(8, 13, 11, 0.45);
-    color: #82958A;
-    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-  }
-
-  .focus-lock-calc:hover {
-    color: #B5F5CF;
-    border-color: rgba(85, 217, 154, 0.45);
-    background: rgba(22, 134, 83, 0.3);
-  }
-
   .focus-lock-pill {
     display: inline-flex;
     align-items: center;
@@ -1029,7 +1004,7 @@
 
   .focus-lock-pill.is-denied,
   .focus-lock-card.is-denied {
-    animation: calc-shake 0.34s ease;
+    animation: lock-shake 0.34s ease;
   }
 
   #app-shell::after {
@@ -1045,129 +1020,6 @@
 
   body.is-focus-locked #app-shell::after {
     opacity: 1;
-  }
-
-  /* ------------------------------------------- recovery calculator modal */
-  .lock-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
-
-  .lock-modal.is-visible {
-    opacity: 1;
-  }
-
-  .lock-modal-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(4, 8, 6, 0.72);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
-
-  .lock-modal-panel {
-    position: relative;
-    width: min(340px, 100%);
-    border-radius: 24px;
-    padding: 18px;
-    animation: pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .calc-display {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    border: 1px solid rgba(85, 217, 154, 0.18);
-    background: rgba(8, 13, 11, 0.72);
-    box-shadow: inset 0 1px 0 rgba(181, 245, 207, 0.04);
-  }
-
-  .calc-expression {
-    font-family: var(--font-mono);
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: #B5F5CF;
-    text-align: right;
-  }
-
-  .calc-answer {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    padding: 0;
-    font-family: var(--font-mono);
-    font-size: 26px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: #E5EEE8;
-    text-align: right;
-  }
-
-  .calc-answer::placeholder {
-    color: #3E5147;
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-  }
-
-  .calc-answer.is-error {
-    animation: calc-shake 0.32s ease;
-    color: #D9776F;
-  }
-
-  .calc-keys {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .calc-key {
-    padding: 11px 0;
-    border-radius: 12px;
-    border: 1px solid rgba(85, 217, 154, 0.14);
-    background: rgba(20, 37, 28, 0.6);
-    color: #E5EEE8;
-    font-family: var(--font-mono);
-    font-size: 15px;
-    font-weight: 600;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
-  }
-
-  .calc-key:hover {
-    background: rgba(22, 134, 83, 0.32);
-    border-color: rgba(85, 217, 154, 0.4);
-    color: #B5F5CF;
-  }
-
-  .calc-key:active {
-    transform: translateY(1px);
-  }
-
-  .calc-key.is-muted {
-    color: #9FB3A7;
-    background: rgba(8, 13, 11, 0.5);
-  }
-
-  .escape-feedback {
-    color: #82958A;
-  }
-
-  .escape-feedback.is-error {
-    color: #E39A93;
-  }
-
-  .escape-feedback.is-ok {
-    color: #55D99A;
   }
 
   /* ------------------------------------------- obsidian heart animation */

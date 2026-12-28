@@ -80,9 +80,6 @@
     <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>
     </symbol>
-    <symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>
-    </symbol>
     <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.6v3.9l2.6 1.8"/><path d="M9.5 2.5h5"/><path d="M12 2.5V6"/><path d="m18.3 6.2 1-1"/>
     </symbol>
@@ -177,9 +174,6 @@
               <div class="text-[10px] font-semibold uppercase tracking-[0.16em] text-mint">Focus Lock</div>
               <div id="sidebar-focus-time" class="focus-lock-time mt-0.5 tabular-nums">25:00 remaining</div>
             </div>
-            <button type="button" id="focus-lock-calc-btn" class="focus-lock-calc" aria-label="Open recovery calculator" title="Recovery calculator">
-              <svg class="size-4"><use href="#i-calc"/></svg>
-            </button>
           </div>
         </div>
 
@@ -593,13 +587,6 @@
                   </div>
                   <p class="mt-3 text-[11.5px] leading-relaxed text-smoke">Focus Lock keeps navigation inside SMOKE's workspace while a session runs. It never touches Windows settings, keyboard shortcuts or other apps.</p>
                 </div>
-                <div class="glass-inset mt-3 rounded-2xl p-4">
-                  <div class="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-dim">Recovery</div>
-                  <p class="mt-2 text-[11.5px] leading-relaxed text-smoke">Need to step out? While Focus Lock is active, open the discreet recovery calculator from the sidebar (or below) and solve the check.</p>
-                  <button type="button" id="focus-view-calc-btn" class="btn-ghost mt-3 !px-3.5 !py-2 text-[12px]" disabled>
-                    <svg class="size-3.5"><use href="#i-calc"/></svg> Open calculator
-                  </button>
-                </div>
               </div>
             </div>
           </section>
@@ -610,48 +597,7 @@
     <!-- Toasts -->
     <div id="toast-container" class="pointer-events-none fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2"></div>
 
-    <!-- Mathematical Escape: discreet recovery calculator (only opens while Focus Lock is active). -->
-    <div id="escape-calculator" class="lock-modal" hidden role="dialog" aria-modal="true" aria-labelledby="escape-title">
-      <div class="lock-modal-backdrop" data-calc-close></div>
-      <div class="lock-modal-panel glass" role="document">
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="grid size-9 place-items-center rounded-xl bg-emerald/20 text-mint"><svg class="size-[18px]"><use href="#i-calc"/></svg></span>
-            <div>
-              <h2 id="escape-title" class="font-display text-[17px] font-semibold text-sage">Calculator</h2>
-              <p class="text-[11.5px] text-smoke">Solve the check to release Focus Lock.</p>
-            </div>
-          </div>
-          <button type="button" id="escape-close" class="icon-btn" aria-label="Close calculator" title="Close">
-            <svg class="size-4"><use href="#i-x"/></svg>
-          </button>
-        </div>
-        <form id="escape-form" class="mt-4" autocomplete="off" novalidate>
-          <div class="calc-display">
-            <div id="escape-expression" class="calc-expression">500 - 357 = ?</div>
-            <input id="escape-answer" class="calc-answer" type="text" inputmode="numeric" maxlength="8" placeholder="Answer" aria-label="Answer to 500 - 357" autocomplete="off" spellcheck="false">
-          </div>
-          <div class="calc-keys mt-3" aria-label="Calculator keypad">
-            <button type="button" class="calc-key" data-calc-key="7">7</button>
-            <button type="button" class="calc-key" data-calc-key="8">8</button>
-            <button type="button" class="calc-key" data-calc-key="9">9</button>
-            <button type="button" class="calc-key" data-calc-key="4">4</button>
-            <button type="button" class="calc-key" data-calc-key="5">5</button>
-            <button type="button" class="calc-key" data-calc-key="6">6</button>
-            <button type="button" class="calc-key" data-calc-key="1">1</button>
-            <button type="button" class="calc-key" data-calc-key="2">2</button>
-            <button type="button" class="calc-key" data-calc-key="3">3</button>
-            <button type="button" class="calc-key is-muted" data-calc-key="clear">C</button>
-            <button type="button" class="calc-key" data-calc-key="0">0</button>
-            <button type="button" class="calc-key is-muted" data-calc-key="back" aria-label="Backspace">⌫</button>
-          </div>
-          <p id="escape-feedback" class="escape-feedback mt-3 min-h-[18px] text-[12px] leading-relaxed" role="status" aria-live="polite">Enter the answer to the expression above.</p>
-          <button type="submit" class="btn-primary mt-3 w-full">Unlock</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Obsidian Heart Protocol: plays once when the Mathematical Escape is solved. -->
+    <!-- Obsidian Heart Protocol: plays once when Focus Lock is released through the recovery input. -->
     <div id="obsidian-heart" class="obsidian-heart" hidden aria-hidden="true">
       <canvas id="obsidian-heart-particles" class="obsidian-heart-particles"></canvas>
       <div class="obsidian-heart-veil"></div>

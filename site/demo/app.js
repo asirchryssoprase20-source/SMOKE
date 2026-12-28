@@ -15,8 +15,16 @@
   // It never touches the OS, keyboard shortcuts, Task Manager or other apps.
   const FOCUS_LOCK_ALLOWED_VIEWS = Object.freeze(["overview", "tasks", "notes", "assistant", "focus"]);
 
-  // Mathematical Escape: the recovery challenge shown in the discreet calculator.
-  const ESCAPE_CHALLENGE = Object.freeze({ expression: "500 - 357 = ?", answer: 143 });
+  // Discreet Focus Lock recovery: typing the challenge expression (or its
+  // answer) in the Assistant message bar releases the lock. Nothing in the UI
+  // advertises a recovery button or prompt.
+  const ESCAPE_EXPRESSION = /^(?:(?:calc(?:ulate)?|solve|evaluate|eval|work\s+out)\s+)?500\s*-\s*357\s*(?:=\s*(?:143|\?))?\s*\??$/i;
+  const ESCAPE_ANSWER = /^143$/;
+
+  function isEscapeMessage(rawText) {
+    const normalized = String(rawText ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").trim();
+    return ESCAPE_EXPRESSION.test(normalized) || ESCAPE_ANSWER.test(normalized);
+  }
 
   // Obsidian Heart Protocol timeline (ms). Kept short so it is a moment, not a trap.
   const OBSIDIAN_HEART_DURATION = 7200;
@@ -631,8 +639,16 @@
 
   async function sendChat(rawText) {
     const message = String(rawText ?? "").trim();
-    if (!message || state.chatBusy) return;
+    if (!message || state.chatBusy || state.focusLock.unlocking) return;
     const input = $("chat-input");
+    // While Focus Lock is active the Assistant bar doubles as the discreet
+    // recovery input. When unlocked, the same text is answered as normal math.
+    if (state.focusLock.active && isEscapeMessage(message)) {
+      input.value = "";
+      autoResizeChatInput();
+      beginObsidianRelease();
+      return;
+    }
     input.value = "";
     autoResizeChatInput();
 
@@ -899,12 +915,6 @@
           ? "Active — navigation is limited to the five workspace sections."
           : "Inactive — normal navigation.";
     }
-    const viewCalc = $("focus-view-calc-btn");
-    if (viewCalc) {
-      viewCalc.disabled = !locked || unlocking;
-      viewCalc.title = locked && !unlocking ? "Open the recovery calculator" : "Available while Focus Lock is active";
-    }
-
     document.querySelectorAll(".focus-mode").forEach((btn) => {
       btn.classList.toggle("is-active", Number(btn.dataset.minutes) === focus.minutes);
       btn.disabled = locked;
@@ -931,7 +941,6 @@
     if (!state.focusLock.active && !state.focusLock.unlocking) return false;
     state.focusLock.active = false;
     state.focusLock.unlocking = false;
-    closeEscapeCalculator();
     updateFocusUI();
     return true;
   }
@@ -1054,70 +1063,12 @@
     }
   }
 
-  // ------------------------------------------------ recovery calculator
-  const ESCAPE_FEEDBACK_BASE = "escape-feedback mt-3 min-h-[18px] text-[12px] leading-relaxed";
-
-  function setEscapeFeedback(message, kind = "") {
-    const feedback = $("escape-feedback");
-    if (!feedback) return;
-    feedback.className = ESCAPE_FEEDBACK_BASE + (kind ? ` is-${kind}` : "");
-    feedback.textContent = message;
-  }
-
-  function openEscapeCalculator() {
-    if (!state.focusLock.active || state.focusLock.unlocking) {
-      toast("The recovery calculator opens while Focus Lock is active.");
-      return;
-    }
-    const modal = $("escape-calculator");
-    if (!modal) return;
-    const input = $("escape-answer");
-    input.value = "";
-    input.classList.remove("is-error");
-    setEscapeFeedback("Enter the answer to the expression above.");
-    modal.hidden = false;
-    window.requestAnimationFrame(() => modal.classList.add("is-visible"));
-    window.setTimeout(() => input.focus(), 40);
-  }
-
-  function closeEscapeCalculator() {
-    const modal = $("escape-calculator");
-    if (!modal || modal.hidden) return;
-    modal.classList.remove("is-visible");
-    window.setTimeout(() => {
-      if (!modal.classList.contains("is-visible")) modal.hidden = true;
-    }, 200);
-  }
-
-  function submitEscapeAnswer(event) {
-    if (event) event.preventDefault();
-    if (!state.focusLock.active || state.focusLock.unlocking) return;
-    const input = $("escape-answer");
-    const raw = input.value.trim();
-    const value = Number(raw);
-    if (!raw || !Number.isFinite(value) || value !== ESCAPE_CHALLENGE.answer) {
-      setEscapeFeedback(
-        raw ? "Incorrect. Focus Lock remains active — try again." : "Enter an answer first.",
-        "error"
-      );
-      input.value = "";
-      input.classList.remove("is-error");
-      void input.offsetWidth;
-      input.classList.add("is-error");
-      input.focus();
-      return;
-    }
-    input.classList.remove("is-error");
-    setEscapeFeedback("Correct — releasing Focus Lock.", "ok");
-    beginObsidianRelease();
-  }
-
+  // --------------------------------------------------- Focus Lock recovery
   function beginObsidianRelease() {
     if (!state.focusLock.active || state.focusLock.unlocking) return;
     state.focusLock.unlocking = true;
-    // Freeze the timer at the moment of escape; the session stays preserved.
+    // Freeze the timer at the moment of recovery; the session stays preserved.
     pauseRunningFocus();
-    closeEscapeCalculator();
     updateFocusUI();
     playObsidianHeart(() => {
       releaseFocusLock();
@@ -1329,29 +1280,6 @@
       btn.addEventListener("click", () => setFocusMinutes(Number(btn.dataset.minutes) || 25));
     });
 
-    // Recovery calculator (Mathematical Escape)
-    $("focus-lock-calc-btn").addEventListener("click", openEscapeCalculator);
-    $("focus-view-calc-btn").addEventListener("click", openEscapeCalculator);
-    $("escape-close").addEventListener("click", closeEscapeCalculator);
-    $("escape-calculator").addEventListener("click", (event) => {
-      if (event.target.closest("[data-calc-close]")) closeEscapeCalculator();
-    });
-    $("escape-form").addEventListener("submit", submitEscapeAnswer);
-    document.querySelectorAll("[data-calc-key]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const input = $("escape-answer");
-        const key = btn.dataset.calcKey;
-        if (key === "clear") input.value = "";
-        else if (key === "back") input.value = input.value.slice(0, -1);
-        else if (input.value.length < 8) input.value += key;
-        input.focus();
-      });
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      const modal = $("escape-calculator");
-      if (modal && !modal.hidden && !state.focusLock.unlocking) closeEscapeCalculator();
-    });
   }
 
   // ---------------------------------------------------------------- bootstrap
@@ -1451,8 +1379,7 @@
       refreshMessages,
       refreshChat,
       setView,
-      openEscapeCalculator,
-      closeEscapeCalculator,
+      isEscapeMessage,
     };
   }
 
