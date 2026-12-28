@@ -114,6 +114,16 @@ class SmokeWindow(QMainWindow):
         self.move(frame.topLeft())
 
     def closeEvent(self, event) -> None:  # type: ignore[override]
+        if self.bridge.is_focus_lock_locked():
+            # The X button, Alt+F4 and taskbar Close must not bypass Focus Lock.
+            event.ignore()
+            try:
+                self.page.runJavaScript(
+                    "window.__smoke && window.__smoke.notifyCloseBlocked && window.__smoke.notifyCloseBlocked();"
+                )
+            except Exception:
+                pass
+            return
         try:
             self.bridge.shutdown()
         except Exception:

@@ -44,6 +44,7 @@ class SmokeBridge(QObject):
         self._first_telemetry = True
         self._model_check_busy = False
         self._closing = False
+        self._focus_lock_locked = False
 
         self._telemetry_timer = QTimer(self)
         self._telemetry_timer.setInterval(2000)
@@ -70,6 +71,15 @@ class SmokeBridge(QObject):
         self._telemetry_timer.stop()
         self._model_timer.stop()
         self._care_timer.stop()
+
+    # ----------------------------------------------------------- Focus Lock
+    @Slot(bool)
+    def set_focus_lock_locked(self, locked: bool) -> None:
+        """Mirror the UI's Focus Lock state so the window can refuse to close."""
+        self._focus_lock_locked = bool(locked)
+
+    def is_focus_lock_locked(self) -> bool:
+        return self._focus_lock_locked
 
     def _maintain_store(self) -> None:
         if self._closing:

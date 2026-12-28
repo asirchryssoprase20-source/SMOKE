@@ -887,6 +887,7 @@
 
     // Focus Lock indicators
     document.body.classList.toggle("is-focus-locked", locked);
+    syncHostFocusLock(locked);
     const sidebarCard = $("sidebar-focus-lock");
     if (sidebarCard) sidebarCard.hidden = !locked;
     const focusNavLock = $("nav-focus-indicator");
@@ -954,6 +955,35 @@
       el.classList.add("is-denied");
       window.setTimeout(() => el.classList.remove("is-denied"), 420);
     });
+  }
+
+  // Let the Qt host know whether closing the window is currently allowed.
+  let hostLockState = null;
+
+  function syncHostFocusLock(locked) {
+    if (hostLockState === locked) return;
+    const bridge = state.bridge;
+    if (!bridge || typeof bridge.set_focus_lock_locked !== "function") {
+      hostLockState = null;
+      return;
+    }
+    try {
+      bridge.set_focus_lock_locked(locked);
+      hostLockState = locked;
+    } catch (error) {
+      hostLockState = null;
+    }
+  }
+
+  let closeBlockNoticeAt = 0;
+
+  function notifyCloseBlocked() {
+    if (!state.focusLock.active) return;
+    pulseLockIndicators();
+    const now = Date.now();
+    if (now - closeBlockNoticeAt < 700) return;
+    closeBlockNoticeAt = now;
+    toast("Focus Lock is active — finish the session or unlock before closing.", "error");
   }
 
   function stopFocusTicker() {
@@ -1344,6 +1374,9 @@
         return;
       }
       state.bridge = bridge;
+      // Always reconcile the host's close guard with the UI state on connect
+      // (e.g. after a page reload) so the window can never stay stuck locked.
+      syncHostFocusLock(state.focusLock.active);
       bridge.replyReady.connect(onReplyReady);
       bridge.telemetryUpdated.connect((raw) => applyTelemetry(parse(raw, {})));
       bridge.modelStatusChanged.connect((raw) => applyModelStatus(parse(raw, {})));
@@ -1380,6 +1413,7 @@
       refreshChat,
       setView,
       isEscapeMessage,
+      notifyCloseBlocked,
     };
   }
 
