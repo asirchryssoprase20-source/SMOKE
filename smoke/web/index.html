@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMOKE — Personal Intelligence</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+  <!-- Icon sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+    <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
+      <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
+    </symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="m8.3 12.3 2.5 2.5 4.9-5.1"/>
+    </symbol>
+    <symbol id="i-assistant" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 3.5 12.6 8l4.5 1.6-4.5 1.6L11 15.7 9.4 11.2 4.9 9.6 9.4 8 11 3.5Z"/>
+      <path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/>
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 3h7.5L19 7.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
+      <path d="M14.5 3v4.5H19"/><path d="M8.5 12.5h7M8.5 16.5h4.5"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M8 5.6a1 1 0 0 1 1.5-.86l10 6.4a1 1 0 0 1 0 1.72l-10 6.4A1 1 0 0 1 8 18.4V5.6Z"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>
+    </symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 8.5"/><path d="M3 3.5v5h5"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16"/><path d="M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/>
+      <path d="m6.3 7 .9 12.1A1.5 1.5 0 0 0 8.7 20.5h6.6a1.5 1.5 0 0 0 1.5-1.4L17.7 7"/><path d="M10.2 11v5.5M13.8 11v5.5"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 3 10.2 13.8"/><path d="M21 3 14.4 21l-4.2-7.2L3 9.6 21 3Z"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5.5 12.6 4.2 4.2L18.5 7.4"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1"/>
+      <path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>
+    </symbol>
+    <symbol id="i-ram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 11h10M7 14h6"/><path d="M7 17v2.5M12 17v2.5M17 17v2.5"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.7"/><path d="M12 7.2V12l3.2 2"/>
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 3.5 12.6 8l4.5 1.6-4.5 1.6L11 15.7 9.4 11.2 4.9 9.6 9.4 8 11 3.5Z"/>
+      <path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/>
+    </symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12h4l2.5-7 4.5 14 2.8-7H21"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5Z"/>
+    </symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z"/>
+    </symbol>
+  </svg>
+
+  <div class="relative h-screen w-screen overflow-hidden bg-obsidian text-soft">
+    <!-- Ambient background -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div class="aurora-blob aurora-a"></div>
+      <div class="aurora-blob aurora-b"></div>
+      <div class="aurora-blob aurora-c"></div>
+      <div class="grid-overlay absolute inset-0"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(4,7,6,0.78)_100%)]"></div>
+    </div>
+
+    <div class="relative z-10 flex h-full w-full gap-5 p-4">
+      <!-- Sidebar -->
+      <aside class="glass flex w-[244px] shrink-0 flex-col rounded-[28px] p-4">
+        <div class="flex items-center gap-3 px-1.5 pt-1.5">
+          <!-- SMOKE brand mark: orbital emerald orb with an S monogram. -->
+          <svg class="size-11 shrink-0 drop-shadow-[0_0_12px_rgba(85,217,154,0.2)]" viewBox="0 0 64 64" role="img" aria-label="SMOKE logo">
+            <defs>
+              <linearGradient id="smoke-logo-tile" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#14251C"/>
+                <stop offset="0.55" stop-color="#0C1612"/>
+                <stop offset="1" stop-color="#080D0B"/>
+              </linearGradient>
+              <radialGradient id="smoke-logo-orb" cx="34%" cy="28%" r="76%">
+                <stop offset="0" stop-color="#F4FFF9"/>
+                <stop offset="0.2" stop-color="#B5F5CF"/>
+                <stop offset="0.46" stop-color="#55D99A"/>
+                <stop offset="0.74" stop-color="#168653"/>
+                <stop offset="1" stop-color="#0A3523"/>
+              </radialGradient>
+              <radialGradient id="smoke-logo-aura" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#55D99A" stop-opacity="0.38"/>
+                <stop offset="1" stop-color="#55D99A" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="smoke-logo-rim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#B5F5CF" stop-opacity="0.42"/>
+                <stop offset="0.5" stop-color="#55D99A" stop-opacity="0.16"/>
+                <stop offset="1" stop-color="#168653" stop-opacity="0.3"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#smoke-logo-tile)"/>
+            <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" fill="none" stroke="url(#smoke-logo-rim)" stroke-width="1.5"/>
+            <ellipse cx="32" cy="32" rx="25" ry="9.5" transform="rotate(-26 32 32)" fill="none" stroke="#168653" stroke-opacity="0.55" stroke-width="1.8"/>
+            <ellipse cx="32" cy="32" rx="25" ry="9.5" transform="rotate(-26 32 32)" fill="none" stroke="#55D99A" stroke-opacity="0.15" stroke-width="5"/>
+            <circle cx="32" cy="32" r="19" fill="url(#smoke-logo-aura)"/>
+            <circle cx="32" cy="32" r="12.5" fill="url(#smoke-logo-orb)"/>
+            <path d="M36.6 27.5c-1.2-1.6-3.5-2.4-5.6-1.7-2.1.8-2.8 2.8-1.3 4.1 1.5 1.3 4.6 1.4 5.8 2.9 1.4 1.7-.1 4.1-2.8 4.7-2.2.5-4.3-.2-5.5-1.6" fill="none" stroke="#080D0B" stroke-opacity="0.78" stroke-width="2.1" stroke-linecap="round"/>
+            <ellipse cx="27.6" cy="26.8" rx="4.8" ry="2.4" transform="rotate(-28 27.6 26.8)" fill="#E5EEE8" fill-opacity="0.42"/>
+            <circle cx="26.4" cy="25.4" r="1.1" fill="#FFFFFF" fill-opacity="0.85"/>
+            <path d="M54.47 21.02A25 9.5 -26 0 1 9.53 42.98" fill="none" stroke="#55D99A" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="54.47" cy="21.02" r="2.6" fill="#55D99A"/>
+            <circle cx="54.47" cy="21.02" r="1.2" fill="#F4FFF9"/>
+            <circle cx="9.53" cy="42.98" r="1.7" fill="#B5F5CF" fill-opacity="0.85"/>
+          </svg>
+          <div class="min-w-0">
+            <div class="font-display text-[19px] font-semibold leading-none tracking-[0.16em] text-sage">SMOKE</div>
+            <div class="mt-1.5 text-[11px] leading-none text-smoke">Personal intelligence</div>
+          </div>
+        </div>
+
+        <nav class="mt-7 flex flex-col gap-1.5" aria-label="Sections">
+          <p class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-dim">Workspace</p>
+          <button type="button" class="nav-btn is-active" data-view="overview">
+            <svg class="nav-icon"><use href="#i-overview"/></svg><span>Overview</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="tasks">
+            <svg class="nav-icon"><use href="#i-tasks"/></svg><span>Tasks</span>
+            <span id="nav-task-badge" class="nav-badge">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="assistant">
+            <svg class="nav-icon"><use href="#i-assistant"/></svg><span>Assistant</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="notes">
+            <svg class="nav-icon"><use href="#i-note"/></svg><span>Notes</span>
+            <span id="nav-note-badge" class="nav-badge">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-tip mt-6 px-1">
+          <div class="glass-inset rounded-2xl p-3.5">
+            <div class="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-mint">
+              <svg class="size-3.5"><use href="#i-bolt"/></svg> Quick tip
+            </div>
+            <p class="mt-2 text-[12px] leading-relaxed text-smoke">Ask the assistant to add tasks, save notes or read your system vitals — no cloud needed.</p>
+            <button type="button" id="sidebar-ask-btn" class="btn-link mt-2.5">
+              Ask SMOKE <svg class="size-3.5"><use href="#i-arrow-right"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-auto space-y-2.5 pt-4">
+          <div id="sidebar-model-card" class="glass-inset flex items-start gap-2.5 rounded-2xl px-3.5 py-3" title="Engine status">
+            <span id="sidebar-model-dot" class="mt-1.5 size-2 shrink-0 rounded-full bg-fog"></span>
+            <div class="min-w-0">
+              <div class="text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">Local AI</div>
+              <div id="sidebar-model-label" class="mt-0.5 truncate text-[12px] font-medium text-soft">Checking…</div>
+              <div id="sidebar-model-detail" class="mt-0.5 truncate text-[10.5px] text-dim">Starting up…</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between px-1.5 text-[11px] text-dim">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="relative flex size-1.5"><span class="absolute inline-flex size-full rounded-full bg-mint opacity-30"></span><span class="relative inline-flex size-1.5 rounded-full bg-mint"></span></span>
+              System online
+            </span>
+            <span id="sidebar-version">v0.2.0</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="relative flex min-w-0 flex-1 flex-col">
+        <header class="flex h-[74px] shrink-0 items-center justify-between gap-4 px-1">
+          <div class="min-w-0">
+            <h1 id="page-title" class="font-display text-[25px] font-semibold leading-tight tracking-[-0.02em] text-sage">Overview</h1>
+            <p id="page-subtitle" class="mt-0.5 truncate text-[12.5px] text-smoke">Your local command center.</p>
+          </div>
+          <div class="flex shrink-0 items-center gap-3">
+            <div class="hidden text-right min-[1120px]:block">
+              <div id="header-time" class="font-mono text-[17px] font-medium leading-tight tracking-[0.04em] text-sage tabular-nums">--:--</div>
+              <div id="header-date" class="mt-0.5 text-[11px] text-smoke">Loading date…</div>
+            </div>
+            <div class="hidden h-8 w-px bg-emerald/25 min-[1120px]:block"></div>
+            <div class="glass-soft flex items-center gap-2 rounded-full px-3.5 py-2 text-[12px] text-soft">
+              <span class="relative flex size-2"><span class="absolute inline-flex size-full rounded-full bg-mint opacity-25"></span><span class="relative inline-flex size-2 rounded-full bg-mint"></span></span>
+              <span>Local · Online</span>
+            </div>
+            <div id="header-avatar" class="grid size-10 shrink-0 place-items-center rounded-full border border-mint/30 bg-emerald/20 text-[12px] font-semibold text-sage shadow-[0_0_24px_-8px_rgba(85,217,154,0.55)]" title="Local profile">U</div>
+          </div>
+        </header>
+
+        <div class="relative min-h-0 flex-1 pb-1">
+          <!-- ============================ OVERVIEW ============================ -->
+          <section id="view-overview" class="view is-active scroll-area h-full overflow-y-auto pr-1">
+            <div class="space-y-3.5 pb-1">
+              <!-- Hero -->
+              <div class="glass relative overflow-hidden rounded-[28px] p-4 min-[1180px]:p-5">
+                <div class="pointer-events-none absolute -right-24 -top-28 size-[340px] rounded-full bg-[radial-gradient(circle,rgba(22,134,83,0.35),transparent_65%)] blur-2xl"></div>
+                <div class="pointer-events-none absolute right-12 top-1/2 hidden -translate-y-1/2 min-[1200px]:block" aria-hidden="true">
+                  <div class="relative grid size-[152px] place-items-center">
+                    <div class="absolute inset-0 rounded-full border border-mint/10"></div>
+                    <div class="absolute inset-4 rounded-full border border-mint/25"></div>
+                    <div class="absolute inset-9 rounded-full border border-dashed border-mint/10"></div>
+                    <div class="absolute left-[18px] top-[26px] size-2 rounded-full bg-mint shadow-[0_0_14px_rgba(85,217,154,0.9)]"></div>
+                    <div class="absolute bottom-[20px] right-[28px] size-1.5 rounded-full bg-sage shadow-[0_0_12px_rgba(181,245,207,0.8)]"></div>
+                    <div class="orb orb-halo size-[62px]"></div>
+                  </div>
+                </div>
+                <div class="relative max-w-[560px]">
+                  <div class="inline-flex items-center gap-2 rounded-full border border-mint/25 bg-emerald/20 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-mint">
+                    <svg class="size-3.5"><use href="#i-sparkles"/></svg> <span id="greeting-eyebrow">Command center</span>
+                  </div>
+                  <h2 id="hero-greeting" class="mt-3 font-display text-[31px] font-semibold leading-[1.12] tracking-[-0.03em] text-sage min-[1180px]:text-[37px]">Welcome back.</h2>
+                  <p class="mt-2 max-w-[470px] text-[13.5px] leading-relaxed text-smoke">Everything stays on this machine — tasks, notes, chat history and live system vitals in one quiet workspace.</p>
+                  <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                    <button type="button" id="hero-new-task" class="btn-primary">
+                      <svg class="size-4"><use href="#i-plus"/></svg> New task
+                    </button>
+                    <button type="button" id="hero-ask" class="btn-ghost">
+                      <svg class="size-4"><use href="#i-sparkles"/></svg> Ask SMOKE
+                    </button>
+                    <button type="button" id="hero-focus" class="btn-ghost">
+                      <svg class="size-4"><use href="#i-play"/></svg> Start focus
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Telemetry -->
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div class="glass glass-hover rounded-3xl p-4">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                      <span class="grid size-9 place-items-center rounded-xl bg-emerald/20 text-mint"><svg class="size-[18px]"><use href="#i-cpu"/></svg></span>
+                      <div>
+                        <div class="text-[12px] font-medium text-smoke">CPU load</div>
+                        <div id="tel-cpu-sub" class="text-[11px] text-dim">— cores</div>
+                      </div>
+                    </div>
+                    <span class="chip">Live</span>
+                  </div>
+                  <div class="mt-3 flex items-end justify-between gap-3">
+                    <div id="tel-cpu" class="font-display text-[34px] font-semibold leading-none tracking-[-0.03em] text-sage tabular-nums">0<span class="ml-0.5 text-[17px] font-medium text-smoke">%</span></div>
+                    <div id="tel-cpu-state" class="pb-1 text-[11px] text-smoke">Sampling…</div>
+                  </div>
+                  <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-mint/[0.07]">
+                    <div id="tel-cpu-bar" class="h-full w-0 rounded-full bg-linear-to-r from-mint to-sage"></div>
+                  </div>
+                </div>
+
+                <div class="glass glass-hover rounded-3xl p-4">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                      <span class="grid size-9 place-items-center rounded-xl bg-mint/10 text-mint"><svg class="size-[18px]"><use href="#i-ram"/></svg></span>
+                      <div>
+                        <div class="text-[12px] font-medium text-smoke">Memory (RAM)</div>
+                        <div id="tel-ram-sub" class="text-[11px] text-dim">— GB</div>
+                      </div>
+                    </div>
+                    <span class="chip">Live</span>
+                  </div>
+                  <div class="mt-3 flex items-end justify-between gap-3">
+                    <div id="tel-ram" class="font-display text-[34px] font-semibold leading-none tracking-[-0.03em] text-sage tabular-nums">0<span class="ml-0.5 text-[17px] font-medium text-smoke">%</span></div>
+                    <div id="tel-ram-state" class="pb-1 text-[11px] text-smoke">Sampling…</div>
+                  </div>
+                  <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-mint/[0.07]">
+                    <div id="tel-ram-bar" class="h-full w-0 rounded-full bg-linear-to-r from-emerald to-mint"></div>
+                  </div>
+                </div>
+
+                <div id="tel-uptime-card" class="glass glass-hover rounded-3xl p-4">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                      <span class="grid size-9 place-items-center rounded-xl bg-sage/10 text-sage"><svg class="size-[18px]"><use href="#i-clock"/></svg></span>
+                      <div class="min-w-0">
+                        <div class="text-[12px] font-medium text-smoke">Screen time</div>
+                        <div id="tel-host" class="truncate text-[11px] text-dim">This machine</div>
+                      </div>
+                    </div>
+                    <span class="chip">Live</span>
+                  </div>
+                  <div class="mt-3 flex items-end justify-between gap-3">
+                    <div id="tel-uptime" class="font-display text-[30px] font-semibold leading-none tracking-[-0.03em] text-sage tabular-nums">—</div>
+                    <div id="tel-proc-state" class="pb-1 text-[11px] text-smoke">— processes</div>
+                  </div>
+                  <div class="mt-3 flex items-center gap-2.5">
+                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-mint/[0.07]">
+                      <div id="tel-disk-bar" class="h-full w-0 rounded-full bg-linear-to-r from-sage to-mint"></div>
+                    </div>
+                    <span id="tel-disk-label" class="w-[74px] text-right text-[10.5px] text-dim">Storage —</span>
+                  </div>
+                </div>
+              </div>
+              <div id="tel-care-row" class="flex items-center justify-between gap-3 px-1 text-[11px] text-dim">
+                <span id="tel-care-status">Auto-care: measuring…</span>
+                <span id="tel-care-health" class="text-right text-smoke">System health —</span>
+              </div>
+
+              <!-- Tasks + Focus -->
+              <div class="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[minmax(0,1.52fr)_minmax(300px,1fr)]">
+                <div class="glass rounded-[28px] p-4 min-[1180px]:p-5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 class="font-display text-[18px] font-semibold tracking-[-0.01em] text-sage">Today's tasks</h3>
+                      <p id="overview-task-summary" class="mt-1 text-[12px] text-smoke">No tasks yet</p>
+                    </div>
+                    <button type="button" id="overview-view-all" class="btn-link">
+                      Open board <svg class="size-3.5"><use href="#i-arrow-right"/></svg>
+                    </button>
+                  </div>
+                  <form id="overview-task-form" class="mt-3.5 flex items-center gap-2.5" autocomplete="off">
+                    <div class="relative flex-1">
+                      <svg class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-dim"><use href="#i-plus"/></svg>
+                      <input id="overview-task-input" class="field h-11 pl-10" type="text" maxlength="300" placeholder="Add a task and press Enter…" aria-label="Add a task">
+                    </div>
+                    <button type="submit" class="btn-primary h-11 !px-4" aria-label="Add task">
+                      <svg class="size-4"><use href="#i-plus"/></svg><span class="hidden sm:inline">Add</span>
+                    </button>
+                  </form>
+                  <div id="overview-task-list" class="mt-2.5 space-y-2"></div>
+                </div>
+
+                <div class="glass relative overflow-hidden rounded-[28px] p-4 min-[1180px]:p-5">
+                  <div class="pointer-events-none absolute -bottom-20 -right-16 size-56 rounded-full bg-sage/10 blur-3xl"></div>
+                  <div class="relative flex items-start justify-between">
+                    <div>
+                      <h3 class="font-display text-[18px] font-semibold tracking-[-0.01em] text-sage">Focus</h3>
+                      <p id="focus-subtitle" class="mt-1 text-[12px] text-smoke">Deep work, one block at a time.</p>
+                    </div>
+                    <span class="grid size-9 place-items-center rounded-xl bg-sage/10 text-sage"><svg class="size-[18px]"><use href="#i-bolt"/></svg></span>
+                  </div>
+                  <div class="relative mt-2 flex flex-col items-center">
+                    <div class="relative grid size-[144px] place-items-center">
+                      <svg class="size-full -rotate-90" viewBox="0 0 168 168" aria-hidden="true">
+                        <circle cx="84" cy="84" r="72" fill="none" stroke="rgba(85,217,154,0.14)" stroke-width="8"/>
+                        <circle id="focus-ring" cx="84" cy="84" r="72" fill="none" stroke="url(#focusGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="0"/>
+                        <defs>
+                          <linearGradient id="focusGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#55D99A"/><stop offset="1" stop-color="#B5F5CF"/>
+                          </linearGradient>
+                        </defs>
+                      </svg>
+                      <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="focus-time" class="font-mono text-[30px] font-medium tracking-[0.02em] text-sage tabular-nums">25:00</div>
+                        <div id="focus-state" class="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-smoke">Ready</div>
+                      </div>
+                    </div>
+                    <div class="mt-2.5 flex w-full items-center justify-center gap-2">
+                      <div class="glass-inset inline-flex rounded-full p-1" role="group" aria-label="Focus length">
+                        <button type="button" class="focus-mode is-active" data-minutes="25">25m</button>
+                        <button type="button" class="focus-mode" data-minutes="5">5m</button>
+                        <button type="button" class="focus-mode" data-minutes="15">15m</button>
+                      </div>
+                    </div>
+                    <div class="mt-2.5 flex w-full items-center gap-2">
+                      <button type="button" id="focus-toggle" class="btn-primary flex-1">
+                        <svg class="size-4"><use href="#i-play"/></svg><span>Start focus</span>
+                      </button>
+                      <button type="button" id="focus-reset" class="btn-ghost !px-3.5" aria-label="Reset timer" title="Reset timer">
+                        <svg class="size-4"><use href="#i-rotate"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================== TASKS ============================== -->
+          <section id="view-tasks" class="view scroll-area h-full overflow-y-auto pr-1">
+            <div class="space-y-4 pb-2">
+              <div class="glass rounded-[28px] p-4 min-[1180px]:p-5">
+                <div class="flex flex-col gap-4 min-[1060px]:flex-row min-[1060px]:items-center min-[1060px]:justify-between">
+                  <div>
+                    <h2 class="font-display text-[20px] font-semibold tracking-[-0.01em] text-sage">Task board</h2>
+                    <p id="tasks-summary" class="mt-1 text-[12.5px] text-smoke">No tasks yet</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="glass-inset inline-flex rounded-full p-1" role="tablist" aria-label="Filter tasks">
+                      <button type="button" class="filter-tab is-active" data-filter="all">All <span id="filter-count-all" class="ml-0.5 text-[11px] opacity-70">0</span></button>
+                      <button type="button" class="filter-tab" data-filter="open">Open <span id="filter-count-open" class="ml-0.5 text-[11px] opacity-70">0</span></button>
+                      <button type="button" class="filter-tab" data-filter="done">Done <span id="filter-count-done" class="ml-0.5 text-[11px] opacity-70">0</span></button>
+                    </div>
+                    <button type="button" id="clear-completed-btn" class="btn-ghost !px-3.5 !py-2 text-[12px]">
+                      <svg class="size-3.5"><use href="#i-trash"/></svg> Clear done
+                    </button>
+                  </div>
+                </div>
+                <form id="tasks-form" class="mt-5 flex items-center gap-2.5" autocomplete="off">
+                  <div class="relative flex-1">
+                    <svg class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-dim"><use href="#i-plus"/></svg>
+                    <input id="tasks-input" class="field h-12 pl-11 text-[14px]" type="text" maxlength="300" placeholder="What needs to get done?" aria-label="New task title">
+                  </div>
+                  <button type="submit" class="btn-primary h-12 !px-5">
+                    <svg class="size-4"><use href="#i-plus"/></svg> Add task
+                  </button>
+                </form>
+              </div>
+              <div id="tasks-list" class="space-y-2.5"></div>
+            </div>
+          </section>
+
+          <!-- ============================ ASSISTANT ============================ -->
+          <section id="view-assistant" class="view h-full">
+            <div class="glass flex h-full flex-col overflow-hidden rounded-[28px]">
+              <div class="flex shrink-0 items-center justify-between gap-3 border-b border-mint/[0.08] px-5 py-4 min-[1180px]:px-6">
+                <div class="flex min-w-0 items-center gap-3">
+                  <div class="orb size-9 shrink-0"></div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <h2 class="font-display text-[16px] font-semibold text-sage">SMOKE Assistant</h2>
+                      <span id="chat-model-badge" class="chip">Built-in skills</span>
+                    </div>
+                    <p id="chat-model-detail" class="mt-0.5 truncate text-[11.5px] text-smoke">Tasks, notes, system status, math and more — all local.</p>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  <button type="button" id="chat-refresh-btn" class="btn-ghost !px-3.5 !py-2 text-[12px]" title="Reload chat history" aria-label="Refresh chat">
+                    <svg id="chat-refresh-icon" class="size-3.5"><use href="#i-rotate"/></svg> Refresh
+                  </button>
+                  <button type="button" id="chat-clear-btn" class="btn-ghost !px-3.5 !py-2 text-[12px]">
+                    <svg class="size-3.5"><use href="#i-trash"/></svg> Clear chat
+                  </button>
+                </div>
+              </div>
+
+              <div id="chat-messages" class="scroll-area selectable min-h-0 flex-1 overflow-y-auto px-5 py-5 min-[1180px]:px-7"></div>
+
+              <div class="shrink-0 border-t border-mint/[0.08] bg-mint/[0.02] px-5 py-4 min-[1180px]:px-6">
+                <div id="chat-suggestions" class="mb-3 flex flex-wrap gap-2">
+                  <button type="button" class="suggest-chip" data-suggestion="What can you do?">What can you do?</button>
+                  <button type="button" class="suggest-chip" data-suggestion="Add task Review the proposal">Add task Review the proposal</button>
+                  <button type="button" class="suggest-chip" data-suggestion="System status">System status</button>
+                  <button type="button" class="suggest-chip" data-suggestion="Show my tasks">Show my tasks</button>
+                </div>
+                <form id="chat-form" class="flex items-end gap-2.5">
+                  <div class="relative min-w-0 flex-1">
+                    <textarea id="chat-input" rows="1" class="field block max-h-36 min-h-[48px] resize-none py-3.5 leading-relaxed" maxlength="4000" placeholder="Message SMOKE…" aria-label="Message SMOKE"></textarea>
+                  </div>
+                  <button type="submit" id="chat-send-btn" class="btn-primary h-12 !px-4" aria-label="Send message">
+                    <svg class="size-[18px]"><use href="#i-send"/></svg><span class="hidden sm:inline">Send</span>
+                  </button>
+                </form>
+                <p class="mt-2 px-1 text-[11px] text-dim">Enter to send · Shift + Enter for a new line</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================== NOTES ============================== -->
+          <section id="view-notes" class="view scroll-area h-full overflow-y-auto pr-1">
+            <div class="grid grid-cols-1 items-start gap-4 pb-2 min-[1040px]:grid-cols-[minmax(290px,350px)_minmax(0,1fr)]">
+              <div class="glass rounded-[28px] p-4 min-[1180px]:p-5">
+                <div class="flex items-center gap-2.5">
+                  <span class="grid size-9 place-items-center rounded-xl bg-sage/10 text-sage"><svg class="size-[18px]"><use href="#i-note"/></svg></span>
+                  <div>
+                    <h2 class="font-display text-[18px] font-semibold text-sage">New note</h2>
+                    <p class="text-[11.5px] text-smoke">Capture a thought before it escapes.</p>
+                  </div>
+                </div>
+                <form id="notes-form" class="mt-5 space-y-3" autocomplete="off">
+                  <input id="note-title-input" class="field" type="text" maxlength="160" placeholder="Title (optional)" aria-label="Note title">
+                  <textarea id="note-body-input" class="field min-h-[140px] resize-none py-3 leading-relaxed" maxlength="8000" placeholder="Write something worth keeping…" aria-label="Note body"></textarea>
+                  <button type="submit" class="btn-primary w-full">
+                    <svg class="size-4"><use href="#i-plus"/></svg> Save note
+                  </button>
+                </form>
+              </div>
+              <div class="min-w-0">
+                <div class="mb-3 flex items-center justify-between gap-3 px-1">
+                  <h2 class="font-display text-[18px] font-semibold text-sage">Saved notes <span id="notes-count" class="ml-1 text-[13px] font-medium text-smoke">0</span></h2>
+                  <span class="text-[11.5px] text-dim">Stored locally</span>
+                </div>
+                <div id="notes-list" class="grid grid-cols-1 gap-3 min-[1280px]:grid-cols-2"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toast-container" class="pointer-events-none fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

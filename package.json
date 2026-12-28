@@ -1,0 +1,13 @@
+{
+  "name": "smoke-ui",
+  "private": true,
+  "description": "Build tooling for the SMOKE desktop UI (Tailwind CSS v4). The built CSS is committed in smoke/web/app.css, so Node is only needed when editing styles.",
+  "scripts": {
+    "build:css": "tailwindcss -i ./smoke/web/input.css -o ./smoke/web/app.css --minify",
+    "watch:css": "tailwindcss -i ./smoke/web/input.css -o ./smoke/web/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
