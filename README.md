@@ -15,7 +15,7 @@ The interface uses the **Emerald Obsidian** design system (Deep Obsidian `#080D0
 
 - **Landing page** — screenshots captured from the real portable desktop build, feature overview and download links at <https://smoke-assistant.vercel.app/>.
 - **Interactive web demo** — a browser-only version of the interface at <https://smoke-assistant.vercel.app/demo/>. Tasks, notes, chat, focus timer, Focus Lock and built-in assistant skills are ported to JavaScript; data stays in your browser's `localStorage` (backed by a `QWebChannel` shim instead of Python) and telemetry is simulated. It needs a screen about 1000 px wide or more.
-- **Windows portable build** — download `SMOKE-v0.2.0-Windows-Portable.zip` from the [latest release](https://github.com/asirchryssoprase20-source/SMOKE/releases/latest), unzip it and run `SMOKE.exe`. It bundles Python and the app source, and needs no installer.
+- **Windows portable build** — download `SMOKE-v0.2.0-Windows-Portable.zip` from the [latest release](https://github.com/asirchryssoprase20-source/SMOKE/releases/latest). On the other PC, right-click the ZIP → **Extract All** (don't run from inside the ZIP), keep `SMOKE.exe` and `_internal\` together in the extracted `SMOKE-Portable` folder, then double-click `SMOKE.exe`. It bundles Python and the app source and needs no installer. On first launch it also puts a **SMOKE** shortcut on the Desktop automatically.
 
 The site source lives in [`site/`](site/). To preview it locally, serve that folder with any static server, for example:
 
@@ -41,6 +41,7 @@ The web demo is a lightweight preview; the portable desktop build is the real lo
 - **Focus Lock** — starting or resuming a focus session turns Focus Lock on. The sidebar, header and Focus Timer view show a clear lock state, and navigation is restricted to Overview, Tasks, Notes, Assistant and Focus Timer. The countdown is the same single timer and keeps running accurately while you move between those views. Pausing keeps the lock, Reset restarts the block without releasing it, and changing the session length is disabled until the session ends or is unlocked. Finishing the countdown releases the lock automatically. This is an in-app restriction only: it does not use OS kiosk mode, block keyboard shortcuts, touch Task Manager, trap other applications or monitor anything outside SMOKE.
 - **Recovery (Mathematical Escape)** — while Focus Lock is active, open the Assistant and send `500 - 357` in the message bar (spaces around the minus are optional; `500 - 357 = 143` and `143` are also accepted). SMOKE's UI shows no recovery button, expression or prompt, so the lock stays discreet. Any other input is handled as a normal assistant message and leaves Focus Lock active. This README is the recovery reference. Recovery works only in the Assistant bar while the lock is active; with the lock off, `500 - 357` is simply answered as math.
 - **Obsidian Heart Protocol** — the recovery input plays a short full-window animation (about 7 seconds): dark obsidian backdrop, pulsing emerald heart, drifting green particles, expanding energy rings and the words `SMOKE`, `143`, `FOCUS LOCK RELEASED` and `OBSIDIAN HEART PROTOCOL`. The countdown freezes at the moment of recovery, the lock is released, the app returns to the Dashboard and the paused session is preserved so it can be resumed later. The animation honours reduced-motion settings and cleans up its timers and particle canvas when it ends.
+- **Desktop shortcut** — the packaged Windows portable build creates `SMOKE.lnk` on the Desktop on first launch, pointing at `SMOKE.exe` with the SMOKE icon, so the app can be opened from the Desktop afterwards. It runs silently in the background, never blocks startup, and does nothing when running from source. If the portable folder is moved later, delete the old shortcut and run `SMOKE.exe` once to recreate it. Set `SMOKE_NO_DESKTOP_SHORTCUT=1` to skip it, or `SMOKE_DESKTOP_DIR=<folder>` to place it in a specific folder.
 - **Optional local model** — if a local model server is detected on `127.0.0.1:11434`, open-ended questions are sent to it with your open tasks and notes as context. Without one, SMOKE simply uses its built-in skills.
 - **Chat history** — saved in SQLite and restored on launch; "Refresh" reloads the chat history and scrolls to the latest message, and "Clear chat" empties it.
 - **Text mode** — the same tasks, notes, telemetry and assistant commands in the terminal (`python -m smoke --text`).
@@ -101,6 +102,17 @@ npm install
 
 If you use the activated virtual environment, plain `python -m smoke` works too.
 
+## Build the Windows portable ZIP
+
+```powershell
+pip install pyinstaller
+python -m PyInstaller --noconfirm --clean --windowed --onedir --name SMOKE `
+  --icon smoke/web/icon.ico --add-data "smoke/web;smoke/web" --paths . `
+  --distpath build\dist --workpath build\work --specpath build smoke\__main__.py
+```
+
+The output is `build\dist\SMOKE\` (`SMOKE.exe` + `_internal\`). Copy that folder to `SMOKE-Portable\`, add the `source\` reference copy and `README.txt`, then zip the folder as `SMOKE-v0.2.0-Windows-Portable.zip`.
+
 ## Text mode commands
 
 | Command | What it does |
@@ -132,6 +144,8 @@ Environment variables:
 | --- | --- | --- |
 | `SMOKE_DATA_DIR` | `~/.smoke` | Override the data directory (useful for tests) |
 | `SMOKE_USER_NAME` | OS username | Override the name shown in the greeting |
+| `SMOKE_NO_DESKTOP_SHORTCUT` | unset | Set to `1` to stop the portable build creating a Desktop shortcut |
+| `SMOKE_DESKTOP_DIR` | Windows Desktop | Override where the portable build creates `SMOKE.lnk` |
 
 ## UI development
 
@@ -148,6 +162,7 @@ Files:
 - `smoke/web/input.css` — Tailwind v4 source, Emerald Obsidian theme tokens, custom glass/orb components
 - `smoke/web/app.css` — built stylesheet loaded by the app (generated)
 - `smoke/web/app.js` — state, rendering, bridge calls, focus timer, Focus Lock and recovery flow, Obsidian Heart animation, telemetry updates
+- `smoke/core/shortcut.py` — creates the Desktop shortcut from the packaged Windows build on first launch
 - `smoke/web/icon.svg` — app icon / brand mark (orbital emerald orb with S monogram)
 - `smoke/web/icon.ico` — multi-size Windows icon exported from the same brand mark (used for the window/taskbar icon and desktop shortcut)
 
@@ -173,6 +188,7 @@ SMOKE/
     ├── config.py            # paths, app info, palette, env settings
     ├── core/
     │   ├── assistant.py     # built-in skills, math, optional local model client
+    │   ├── shortcut.py      # Desktop shortcut for the packaged Windows build
     │   └── telemetry.py     # psutil-based system sampling
     ├── database/
     │   └── store.py         # SQLite store for tasks, notes, messages
@@ -192,4 +208,5 @@ SMOKE/
 
 - `smoke/core/assistant.py` and the store work headlessly; text mode is a quick way to check them.
 - The desktop UI is tested end-to-end with Qt WebEngine via the Chrome DevTools Protocol: adding/completing/deleting tasks, notes with auto-titles, assistant replies, chat persistence across reload, focus timer start/pause/reset, Focus Lock activation and section restriction, timer accuracy across permitted views, wrong recovery input rejection, `500 - 357` Assistant-bar recovery and Obsidian Heart playback, lock release with restored navigation, telemetry pushes and view fit at common window sizes.
-- Focus Lock and the Obsidian Heart animation live entirely in the web UI (`smoke/web/`); the Python bridge, database and telemetry code are unchanged. The portable `SMOKE.exe` on the Releases page is the earlier build until it is rebuilt from this source.
+- Focus Lock and the Obsidian Heart animation live entirely in the web UI (`smoke/web/`); the Python bridge, database and telemetry code are unchanged.
+- The portable build is generated with PyInstaller (one-folder, windowed). On first launch the packaged `SMOKE.exe` creates `SMOKE.lnk` on the Desktop; tests run with `SMOKE_DESKTOP_DIR` pointed at a temporary folder so the real Desktop is untouched, and verify both the shortcut properties and the full desktop/layout UI suites against the frozen executable.

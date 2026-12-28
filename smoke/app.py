@@ -161,4 +161,8 @@ def run_desktop() -> None:
         app.setWindowIcon(icon)
     window = SmokeWindow()
     window.show()
+    # Packaged portable builds add a Desktop shortcut on first launch.
+    from smoke.core.shortcut import ensure_shortcut_async
+
+    ensure_shortcut_async()
     sys.exit(app.exec())
