@@ -13,6 +13,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QMainWindow
 
 from smoke.config import APP_NAME, COLORS, WEB_DIR
+from smoke.core.shortcut_guard import ShortcutGuard, task_manager_window_open
 from smoke.ui.bridge import SmokeBridge
 
 
@@ -97,6 +98,7 @@ class SmokeWindow(QMainWindow):
         )
         self._restoring_window_state = False
         self._restore_pending = False
+        self._input_guard = ShortcutGuard()
         self._reclaim_timer = QTimer(self)
         self._reclaim_timer.setInterval(600)
         self._reclaim_timer.timeout.connect(self._reclaim_focus)
@@ -151,6 +153,41 @@ class SmokeWindow(QMainWindow):
             self.setWindowFlag(Qt.WindowStaysOnTopHint, topmost)
             if visible:
                 self.show()
+
+    def _send_to_back(self) -> None:
+        """Get out of Task Manager's way without changing focus."""
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                user32 = ctypes.windll.user32
+                user32.SetWindowPos.argtypes = [
+                    wintypes.HWND,
+                    wintypes.HWND,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    wintypes.UINT,
+                ]
+                user32.SetWindowPos.restype = wintypes.BOOL
+                user32.SetWindowPos(
+                    wintypes.HWND(int(self.winId())),
+                    wintypes.HWND(1),  # HWND_BOTTOM
+                    0,
+                    0,
+                    0,
+                    0,
+                    0x0001 | 0x0002 | 0x0010,  # NOSIZE | NOMOVE | NOACTIVATE
+                )
+                return
+            except Exception:
+                pass
+        try:
+            self.lower()
+        except Exception:
+            pass
 
     def _is_actually_active(self) -> bool:
         """Ask Windows who really owns the foreground, not Qt's cached state."""
@@ -224,18 +261,25 @@ class SmokeWindow(QMainWindow):
     def _on_focus_lock_changed(self, locked: bool) -> None:
         if not focus_guard_enabled():
             self._reclaim_timer.stop()
+            self._input_guard.stop()
             return
         self._set_topmost(bool(locked))
         if locked:
+            try:
+                self._input_guard.start(int(self.winId()))
+            except Exception:
+                pass
             if not self._reclaim_timer.isActive():
                 self._reclaim_timer.start()
             QTimer.singleShot(0, self._reclaim_focus)
         else:
+            self._input_guard.stop()
             self._reclaim_timer.stop()
 
     def _reclaim_focus(self) -> None:
         if not self.bridge.is_focus_lock_locked() or not focus_guard_enabled():
             self._reclaim_timer.stop()
+            self._input_guard.stop()
             return
         if not self.isVisible():
             return
@@ -245,6 +289,13 @@ class SmokeWindow(QMainWindow):
             if not self._restore_pending and not self._restoring_window_state:
                 self._restore_pending = True
                 QTimer.singleShot(0, self._restore_allowed_window_state)
+        if task_manager_window_open():
+            # Task Manager is deliberately usable to end SMOKE if needed:
+            # drop topmost and do not steal its focus while it is open.
+            self._set_topmost(False)
+            if not active:
+                self._send_to_back()
+            return
         self._set_topmost(True)
         if not active and not (self.windowState() & Qt.WindowMinimized):
             self._force_foreground()
@@ -253,6 +304,10 @@ class SmokeWindow(QMainWindow):
         super().showEvent(event)
         if self.bridge.is_focus_lock_locked() and focus_guard_enabled():
             self._set_topmost(True)
+            try:
+                self._input_guard.start(int(self.winId()))
+            except Exception:
+                pass
             QTimer.singleShot(0, self._reclaim_focus)
 
     def _place_window(self) -> None:
@@ -352,6 +407,10 @@ class SmokeWindow(QMainWindow):
             return
         try:
             self.bridge.shutdown()
+        except Exception:
+            pass
+        try:
+            self._input_guard.stop()
         except Exception:
             pass
         super().closeEvent(event)
