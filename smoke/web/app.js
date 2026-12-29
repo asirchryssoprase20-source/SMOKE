@@ -935,6 +935,7 @@
     state.focusLock.active = true;
     state.focusLock.unlocking = false;
     if (!FOCUS_LOCK_ALLOWED_VIEWS.includes(state.view)) setView("focus");
+    persistFocusState();
     toast("Focus Lock active — stay inside the workspace until the session ends.");
   }
 
@@ -942,6 +943,7 @@
     if (!state.focusLock.active && !state.focusLock.unlocking) return false;
     state.focusLock.active = false;
     state.focusLock.unlocking = false;
+    persistFocusState();
     updateFocusUI();
     return true;
   }
@@ -957,13 +959,43 @@
     });
   }
 
-  // Let the Qt host know whether closing the window is currently allowed.
+  // Snapshot of the focus session for the host: saved to disk while Focus
+  // Lock is active so a crash, restart or forced close cannot drop the lock.
+  function focusSnapshot() {
+    const focus = state.focus;
+    return {
+      active: state.focusLock.active === true,
+      running: focus.running === true,
+      remaining: Number.isFinite(focus.remaining) ? Math.max(0, focus.remaining) : 0,
+      endsAt: focus.running ? Number(focus.endsAt) || 0 : 0,
+      minutes: Number(focus.minutes) || 25,
+      savedAt: Date.now(),
+    };
+  }
+
+  function persistFocusState() {
+    const bridge = state.bridge;
+    if (!bridge || typeof bridge.save_focus_state !== "function") return;
+    try {
+      bridge.save_focus_state(JSON.stringify(focusSnapshot()));
+    } catch (error) {
+      // Persistence is best-effort; the in-memory lock stays in force.
+    }
+  }
+
+  // Let the Qt host know whether the window is focused-locked. Any lock
+  // transition also refreshes the saved session so the host can restore it.
   let hostLockState = null;
 
   function syncHostFocusLock(locked) {
     if (hostLockState === locked) return;
     const bridge = state.bridge;
-    if (!bridge || typeof bridge.set_focus_lock_locked !== "function") {
+    if (!bridge) {
+      hostLockState = null;
+      return;
+    }
+    persistFocusState();
+    if (typeof bridge.set_focus_lock_locked !== "function") {
       hostLockState = null;
       return;
     }
@@ -986,6 +1018,17 @@
     toast("Focus Lock is active — finish the session or unlock before closing.", "error");
   }
 
+  let windowActionNoticeAt = 0;
+
+  function notifyWindowActionBlocked() {
+    if (!state.focusLock.active) return;
+    pulseLockIndicators();
+    const now = Date.now();
+    if (now - windowActionNoticeAt < 700) return;
+    windowActionNoticeAt = now;
+    toast("Focus Lock is active — minimize and maximize are locked until you unlock.", "error");
+  }
+
   function stopFocusTicker() {
     if (state.focus.timerId) {
       window.clearInterval(state.focus.timerId);
@@ -1000,6 +1043,7 @@
     focus.running = false;
     focus.endsAt = 0;
     stopFocusTicker();
+    persistFocusState();
   }
 
   // The ticker still wakes every 250 ms so sessions end on time, but the DOM is
@@ -1053,6 +1097,8 @@
     startFocusTicker();
     if (!state.focusLock.active) activateFocusLock();
     updateFocusUI();
+    // Resuming a paused locked session must update the saved end time too.
+    persistFocusState();
   }
 
   function resetFocus() {
@@ -1062,6 +1108,7 @@
     focus.running = false;
     focus.endsAt = 0;
     focus.remaining = focus.minutes * 60;
+    persistFocusState();
     updateFocusUI();
     // Resetting never bypasses Focus Lock; it only restarts the block.
     if (state.focusLock.active) toast("Timer reset — Focus Lock stays active.");
@@ -1091,6 +1138,59 @@
     if (target && typeof target.scrollIntoView === "function") {
       target.scrollIntoView({ behavior: "smooth", block: "center" });
     }
+  }
+
+  // Restore a Focus Lock session saved by the host (restart / watchdog
+  // relaunch / page reload). A running countdown resumes from its saved end
+  // time; a paused session stays locked until it is finished or recovered.
+  function restoreFocusSession(saved) {
+    const focus = state.focus;
+    if (!saved || saved.active !== true) {
+      updateFocusUI();
+      return false;
+    }
+    const minutes = Number(saved.minutes);
+    if (Number.isFinite(minutes) && minutes > 0) {
+      focus.minutes = Math.min(600, Math.max(1, minutes));
+    }
+    if (saved.running === true) {
+      const endsAt = Number(saved.endsAt) || 0;
+      const remainingMs = Math.min(endsAt - Date.now(), focus.minutes * 60 * 1000);
+      if (remainingMs > 0) {
+        focus.remaining = remainingMs / 1000;
+        focus.running = true;
+        focus.endsAt = endsAt;
+        state.focusLock.active = true;
+        state.focusLock.unlocking = false;
+        if (!FOCUS_LOCK_ALLOWED_VIEWS.includes(state.view)) setView("overview");
+        startFocusTicker();
+        updateFocusUI();
+        toast("Focus Lock resumed — session still in progress.");
+        return true;
+      }
+      // The countdown finished while SMOKE was closed: release cleanly.
+      focus.remaining = 0;
+      focus.running = false;
+      focus.endsAt = 0;
+      state.focusLock.active = false;
+      state.focusLock.unlocking = false;
+      updateFocusUI();
+      persistFocusState();
+      toast("Focus session complete. Focus Lock released. Nice work.");
+      return false;
+    }
+    const remaining = Number(saved.remaining);
+    focus.running = false;
+    focus.endsAt = 0;
+    focus.remaining = Number.isFinite(remaining)
+      ? Math.max(0, Math.min(remaining, focus.minutes * 60))
+      : focus.minutes * 60;
+    state.focusLock.active = true;
+    state.focusLock.unlocking = false;
+    if (!FOCUS_LOCK_ALLOWED_VIEWS.includes(state.view)) setView("overview");
+    updateFocusUI();
+    toast("Focus Lock resumed — session is still active.");
+    return true;
   }
 
   // --------------------------------------------------- Focus Lock recovery
@@ -1330,13 +1430,14 @@
 
   async function bootstrap() {
     try {
-      const [profileRaw, tasksRaw, notesRaw, messagesRaw, modelRaw, telemetryRaw] = await Promise.all([
+      const [profileRaw, tasksRaw, notesRaw, messagesRaw, modelRaw, telemetryRaw, focusRaw] = await Promise.all([
         call("get_profile"),
         call("get_tasks"),
         call("get_notes"),
         call("get_messages"),
         call("get_model_status"),
         call("get_telemetry"),
+        call("get_focus_state").catch(() => "{}"),
       ]);
       applyProfile(parse(profileRaw, {}));
 
@@ -1354,11 +1455,14 @@
       renderNotes();
       renderChat();
       updateChatControls();
+      restoreFocusSession(parse(focusRaw, {}));
       state.ready = true;
       window.__smokeReady = true;
     } catch (error) {
       window.__smokeError = String(error);
       toast("Could not connect to the local backend.", "error");
+      // Keep the host window consistent with the UI on a failed bootstrap.
+      syncHostFocusLock(state.focusLock.active);
     }
   }
 
@@ -1374,9 +1478,8 @@
         return;
       }
       state.bridge = bridge;
-      // Always reconcile the host's close guard with the UI state on connect
-      // (e.g. after a page reload) so the window can never stay stuck locked.
-      syncHostFocusLock(state.focusLock.active);
+      // The host may already be holding the lock from a saved session; the
+      // bootstrap restore reconciles it and starts the watchdog when needed.
       bridge.replyReady.connect(onReplyReady);
       bridge.telemetryUpdated.connect((raw) => applyTelemetry(parse(raw, {})));
       bridge.modelStatusChanged.connect((raw) => applyModelStatus(parse(raw, {})));
@@ -1414,6 +1517,10 @@
       setView,
       isEscapeMessage,
       notifyCloseBlocked,
+      notifyWindowActionBlocked,
+      focusSnapshot,
+      persistFocusState,
+      restoreFocusSession,
     };
   }
 

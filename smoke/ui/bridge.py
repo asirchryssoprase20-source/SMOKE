@@ -13,6 +13,12 @@ from PySide6.QtCore import QObject, QTimer, Slot, Signal
 
 from smoke.config import APP_NAME, APP_TAGLINE, APP_VERSION, DATA_DIR
 from smoke.core.assistant import Assistant
+from smoke.core.focus_lock import (
+    FocusWatchdog,
+    focus_state_active,
+    read_focus_state,
+    write_focus_state,
+)
 from smoke.core.telemetry import TelemetryService
 from smoke.database.store import Store
 
@@ -35,6 +41,7 @@ class SmokeBridge(QObject):
     telemetryUpdated = Signal(str)              # telemetry_json
     modelStatusChanged = Signal(str)            # status_json
     dataChanged = Signal(str)                   # "tasks" | "notes" | "messages"
+    focusLockChanged = Signal(bool)             # host-level lock state
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -44,7 +51,12 @@ class SmokeBridge(QObject):
         self._first_telemetry = True
         self._model_check_busy = False
         self._closing = False
-        self._focus_lock_locked = False
+        # If a Focus Lock session was saved before the app closed (or was
+        # ended), hold the host lock from the very first moment on startup.
+        self._focus_lock_locked = focus_state_active()
+        self._focus_watchdog = FocusWatchdog()
+        if self._focus_lock_locked:
+            self._focus_watchdog.start()
 
         self._telemetry_timer = QTimer(self)
         self._telemetry_timer.setInterval(2000)
@@ -68,6 +80,7 @@ class SmokeBridge(QObject):
 
     def shutdown(self) -> None:
         self._closing = True
+        self._focus_watchdog.stop()
         self._telemetry_timer.stop()
         self._model_timer.stop()
         self._care_timer.stop()
@@ -76,10 +89,38 @@ class SmokeBridge(QObject):
     @Slot(bool)
     def set_focus_lock_locked(self, locked: bool) -> None:
         """Mirror the UI's Focus Lock state so the window can refuse to close."""
-        self._focus_lock_locked = bool(locked)
+        locked = bool(locked)
+        if locked == self._focus_lock_locked:
+            if locked:
+                # Idempotent: restarts the watchdog if it ever went away.
+                self._focus_watchdog.start()
+            return
+        self._focus_lock_locked = locked
+        if locked:
+            self._focus_watchdog.start()
+        else:
+            self._focus_watchdog.stop()
+        self.focusLockChanged.emit(locked)
 
     def is_focus_lock_locked(self) -> bool:
         return self._focus_lock_locked
+
+    @Slot(str)
+    def save_focus_state(self, payload_json: str) -> None:
+        """Persist (or clear) the active Focus Lock session to disk."""
+        try:
+            payload = json.loads(payload_json)
+        except Exception:
+            payload = None
+        write_focus_state(payload)
+
+    @Slot(result=str)
+    def get_focus_state(self) -> str:
+        """Return the saved active Focus Lock session, if any."""
+        try:
+            return _dumps(read_focus_state())
+        except Exception:
+            return _dumps({})
 
     def _maintain_store(self) -> None:
         if self._closing:

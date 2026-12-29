@@ -38,7 +38,7 @@ The web demo is a lightweight preview; the portable desktop build is the real lo
   - math: "calculate (48 * 12) / 3"
   - time/date: "what time is it", "what's the date"
   - greeting / help: "hey", "help"
-- **Focus Lock** — starting or resuming a focus session turns Focus Lock on. The sidebar, header and Focus Timer view show a clear lock state, and navigation is restricted to Overview, Tasks, Notes, Assistant and Focus Timer. The countdown is the same single timer and keeps running accurately while you move between those views. Pausing keeps the lock, Reset restarts the block without releasing it, and changing the session length is disabled until the session ends or is unlocked. Finishing the countdown releases the lock automatically. While Focus Lock is active, closing the window with the **X** button, **Alt+F4** or the taskbar Close command is also refused with a short explanation; closing works normally again as soon as the lock is released (recovery or session end). This is an in-app restriction only: it does not use OS kiosk mode, block keyboard shortcuts, touch Task Manager, trap other applications or monitor anything outside SMOKE.
+- **Focus Lock** — starting or resuming a focus session turns Focus Lock on. The sidebar, header and Focus Timer view show a clear lock state, and navigation is restricted to Overview, Tasks, Notes, Assistant and Focus Timer. The countdown is the same single timer and keeps running accurately while you move between those views. Pausing keeps the lock, Reset restarts the block without releasing it, and changing the session length is disabled until the session ends or is unlocked. Finishing the countdown releases the lock automatically. While Focus Lock is active, the title-bar **minimize** and **maximize/restore** buttons do nothing, and closing the window with the **X** button, **Alt+F4** or the taskbar Close command is refused with a short explanation; the title-bar buttons and closing work normally again as soon as the lock is released (recovery or session end). While a session is active it is also saved to `focus_lock.json` in the data folder: if SMOKE is closed, ended from Task Manager or the PC restarts, the next launch restores the lock and the remaining time (if the countdown already finished while SMOKE was closed, the lock is released cleanly). A small watchdog process relaunches SMOKE once if it is killed mid-session, and the desktop window is kept always-on-top and asks Windows to return focus to SMOKE when another app takes it. These are best-effort app-level protections, not OS kiosk mode: they do not block keyboard shortcuts or touchpad / virtual-desktop gestures, cannot keep you out of Task Manager (ending both SMOKE processes is still possible, the lock simply returns on the next launch), cannot override elevated or secure windows, and do not apply to the browser web demo. Focus Lock never touches other applications or monitors anything outside SMOKE.
 - **Recovery (Mathematical Escape)** — while Focus Lock is active, open the Assistant and send `500 - 357` in the message bar (spaces around the minus are optional; `500 - 357 = 143` and `143` are also accepted). SMOKE's UI shows no recovery button, expression or prompt, so the lock stays discreet. Any other input is handled as a normal assistant message and leaves Focus Lock active. This README is the recovery reference. Recovery works only in the Assistant bar while the lock is active; with the lock off, `500 - 357` is simply answered as math.
 - **Obsidian Heart Protocol** — the recovery input plays a short full-window animation (about 7 seconds): dark obsidian backdrop, pulsing emerald heart, drifting green particles, expanding energy rings and the words `SMOKE`, `143`, `FOCUS LOCK RELEASED` and `OBSIDIAN HEART PROTOCOL`. The countdown freezes at the moment of recovery, the lock is released, the app returns to the Dashboard and the paused session is preserved so it can be resumed later. The animation honours reduced-motion settings and cleans up its timers and particle canvas when it ends.
 - **Desktop shortcut** — the packaged Windows portable build creates `SMOKE.lnk` on the Desktop on first launch, pointing at `SMOKE.exe` with the SMOKE icon, so the app can be opened from the Desktop afterwards. It runs silently in the background, never blocks startup, and does nothing when running from source. If the portable folder is moved later, delete the old shortcut and run `SMOKE.exe` once to recreate it. Set `SMOKE_NO_DESKTOP_SHORTCUT=1` to skip it, or `SMOKE_DESKTOP_DIR=<folder>` to place it in a specific folder.
@@ -136,6 +136,7 @@ The output is `build\dist\SMOKE\` (`SMOKE.exe` + `_internal\`). Copy that folder
 Everything lives in `~/.smoke/` (on Windows: `C:\Users\<you>\.smoke\`):
 
 - `smoke.db` — SQLite database with `tasks`, `notes` and `messages` tables
+- `focus_lock.json` — the active Focus Lock session (running or paused), written while a lock is active and removed as soon as it is released
 - `vault/` and `logs/` — left over from earlier experiments; SMOKE does not depend on them
 
 Environment variables:
@@ -146,6 +147,8 @@ Environment variables:
 | `SMOKE_USER_NAME` | OS username | Override the name shown in the greeting |
 | `SMOKE_NO_DESKTOP_SHORTCUT` | unset | Set to `1` to stop the portable build creating a Desktop shortcut |
 | `SMOKE_DESKTOP_DIR` | Windows Desktop | Override where the portable build creates `SMOKE.lnk` |
+| `SMOKE_NO_WATCHDOG` | unset | Set to `1` to skip the Focus Lock watchdog process (used by regular tests) |
+| `SMOKE_NO_FOCUS_GUARD` | unset | Set to `1` to skip always-on-top / focus reclaim while locked (used by UI automation) |
 
 ## UI development
 
@@ -163,6 +166,8 @@ Files:
 - `smoke/web/app.css` — built stylesheet loaded by the app (generated)
 - `smoke/web/app.js` — state, rendering, bridge calls, focus timer, Focus Lock and recovery flow, Obsidian Heart animation, telemetry updates
 - `smoke/core/shortcut.py` — creates the Desktop shortcut from the packaged Windows build on first launch
+- `smoke/core/focus_lock.py` — saves the active Focus Lock session to `focus_lock.json` and runs the watchdog that relaunches SMOKE if it is killed mid-session
+- `smoke/ui/window.py` — desktop window shell; while Focus Lock is active it refuses close, freezes minimize/maximize/restore, stays topmost and reclaims the foreground
 - `smoke/web/icon.svg` — app icon / brand mark (orbital emerald orb with S monogram)
 - `smoke/web/icon.ico` — multi-size Windows icon exported from the same brand mark (used for the window/taskbar icon and desktop shortcut)
 
@@ -183,11 +188,12 @@ SMOKE/
 ├── site/                    # landing page + browser demo (static, Vercel)
 └── smoke/
     ├── __init__.py
-    ├── __main__.py          # CLI entry point (--text, --version)
+    ├── __main__.py          # CLI entry point (--text, --version, hidden --watchdog)
     ├── app.py               # desktop launcher + text REPL
     ├── config.py            # paths, app info, palette, env settings
     ├── core/
     │   ├── assistant.py     # built-in skills, math, optional local model client
+    │   ├── focus_lock.py    # Focus Lock persistence + watchdog relaunch
     │   ├── shortcut.py      # Desktop shortcut for the packaged Windows build
     │   └── telemetry.py     # psutil-based system sampling
     ├── database/
@@ -207,6 +213,7 @@ SMOKE/
 ## Verification notes
 
 - `smoke/core/assistant.py` and the store work headlessly; text mode is a quick way to check them.
-- The desktop UI is tested end-to-end with Qt WebEngine via the Chrome DevTools Protocol: adding/completing/deleting tasks, notes with auto-titles, assistant replies, chat persistence across reload, focus timer start/pause/reset, Focus Lock activation and section restriction, timer accuracy across permitted views, wrong recovery input rejection, `500 - 357` Assistant-bar recovery and Obsidian Heart playback, lock release with restored navigation, refused window close (X / Alt+F4) while locked and restored close after recovery, telemetry pushes and view fit at common window sizes.
-- Focus Lock and the Obsidian Heart animation live in the web UI (`smoke/web/`); the Python bridge only mirrors the lock flag so the desktop window can refuse to close while Focus Lock is active. The database and telemetry code are unchanged.
+- The desktop UI is tested end-to-end with Qt WebEngine via the Chrome DevTools Protocol: adding/completing/deleting tasks, notes with auto-titles, assistant replies, chat persistence across reload, focus timer start/pause/reset, Focus Lock activation and section restriction, timer accuracy across permitted views, wrong recovery input rejection, `500 - 357` Assistant-bar recovery and Obsidian Heart playback, lock release with restored navigation, refused window close (X / Alt+F4) and frozen minimize/maximize/restore buttons while locked (including the deferred Windows fallback), restored title-bar buttons and close after recovery, telemetry pushes and view fit at common window sizes.
+- Focus Lock hardening is also tested against the desktop build: a paused or running session killed and relaunched (or reloaded) restores the lock and remaining time, a finished saved countdown releases cleanly at startup, the locked window stays topmost and returns to the foreground after another app takes focus, a killed main process is relaunched by the watchdog with the lock restored, and releasing the lock clears `focus_lock.json`, drops topmost and stops the watchdog.
+- Focus Lock and the Obsidian Heart animation live in the web UI (`smoke/web/`); the Python bridge mirrors the lock flag and persists the session (`smoke/core/focus_lock.py`), and the desktop window enforces close/minimize/maximize refusal, always-on-top and focus reclaim while Focus Lock is active. The database and telemetry code are unchanged.
 - The portable build is generated with PyInstaller (one-folder, windowed). On first launch the packaged `SMOKE.exe` creates `SMOKE.lnk` on the Desktop; tests run with `SMOKE_DESKTOP_DIR` pointed at a temporary folder so the real Desktop is untouched, and verify both the shortcut properties and the full desktop/layout UI suites against the frozen executable.
